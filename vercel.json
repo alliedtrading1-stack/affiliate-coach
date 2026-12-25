@@ -1,0 +1,4 @@
+{
+  "buildCommand": "env -i PATH=\"$PATH\" HOME=\"$HOME\" npm test && next build",
+  "crons": [{ "path": "/api/cron", "schedule": "*/10 * * * *" }]
+}
