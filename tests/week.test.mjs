@@ -161,6 +161,14 @@ test('FORMS: every form of this version goes to Meta once, with its buttons and 
   const x = await start(); x.formsRefuse = /task3/; await x.write(OWNER, 'FORMS'); assert.match(x.last(OWNER).p.body, /Meta did not take: coach_task3_roman_v3: 400: refused/);
 });
 
+test('FORMS does not run longer than it may: five forms at a time, and what is left goes with the next FORMS', async () => {
+  const w = await start(); let now = 0, most = 0; const submit = w.d.wa.forms.submit;
+  w.d.wa.forms.submit = async (f) => { most = Math.max(most, ++now); await new Promise((r) => setTimeout(r, 5)); const r = await submit(f); now--; return r; };
+  const first = await A.formsText(w.d, 0); assert.equal(w.forms.length, 5); assert.match(first, /Sent to Meta just now: 5\./); assert.match(first, /Still to send: 30\. Write FORMS again and I send them\./);
+  const rest = await A.formsText(w.d); assert.equal(w.forms.length, 35); assert.match(rest, /Sent to Meta just now: 30\./); assert.ok(!/Still to send/.test(rest)); assert.equal(most, 5, 'five at a time');
+  assert.equal(new Set(w.forms.map((f) => f.name)).size, 35, 'none twice');
+});
+
 test('an affiliate cannot use the new commands, and a button she never got does nothing wrong', async () => {
   const w = await start(); await w.join(1);
   for (const c of ['FORMS', 'HEAR', 'VOICE OK', 'TASKS']) await w.write(w.phone(1), c);

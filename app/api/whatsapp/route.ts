@@ -3,7 +3,8 @@ import { applyIdChanges, applyStatuses, receive, work } from '../../../lib/agent
 import { deps } from '../../../lib/deps.ts';
 import { parseWebhook, validSignature } from '../../../lib/whatsapp.ts';
 
-export const maxDuration = 60;
+/** FORMS and HEAR talk to Meta and to the voice service many times over; 60 seconds was not enough (2 Jan 2027). */
+export const maxDuration = 300;
 
 /** Meta asks once whether this address is ours. */
 export function GET(req: NextRequest) {

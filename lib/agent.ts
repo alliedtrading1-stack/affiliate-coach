@@ -722,21 +722,25 @@ export function formDefs(): FormDef[] {
   return out;
 }
 /** Sends the forms Meta does not have yet, then says where each one stands. */
-async function formsText(d: Deps): Promise<string> {
+/** Forms go to Meta five at a time, and for 40 seconds at most: 35 one after the other took longer than the app may run (2 Jan 2027). What is left goes with the next FORMS. */
+export async function formsText(d: Deps, budgetMs = 40_000): Promise<string> {
   if (!d.wa.forms) return 'The forms are not set up: the setting WHATSAPP_ACCOUNT_ID is missing.';
   const want = formDefs();
   let have: Array<{ name: string; status: string }>;
   try { have = await d.wa.forms.list(); } catch (e) { d.log?.('forms', e); return 'Meta did not give me the list of forms. Try again in a minute.'; }
   const failed: string[] = [];
   let sent = 0;
-  for (const f of want.filter((f) => !have.some((h) => h.name === f.name))) {
-    const r = await d.wa.forms.submit(f);
-    if (r.ok) { sent++; have.push({ name: f.name, status: 'PENDING' }); } else failed.push(`${f.name}: ${r.error}`);
+  const missing = want.filter((f) => !have.some((h) => h.name === f.name)), began = Date.now(), forms = d.wa.forms;
+  let left = 0;
+  for (let i = 0; i < missing.length; i += 5) {
+    if (i > 0 && Date.now() - began >= budgetMs) { left = missing.length - i; break; }
+    const batch = missing.slice(i, i + 5), rs = await Promise.all(batch.map((f) => forms.submit(f)));
+    rs.forEach((r, k) => { if (r.ok) { sent++; have.push({ name: batch[k].name, status: 'PENDING' }); } else failed.push(`${batch[k].name}: ${r.error}`); });
   }
   const mine = have.filter((h) => want.some((f) => f.name === h.name)), count = (s: RegExp) => mine.filter((h) => s.test(h.status)).length;
   const bad = mine.filter((h) => /REJECT|DISABLED|PAUSED/i.test(h.status)).map((h) => h.name.replace(/^coach_/, ''));
   return [`Forms for ${VERSION}: ${want.length} in all.${sent ? ` Sent to Meta just now: ${sent}.` : ''}`, `Approved ${count(/APPROVED/i)}, in review ${count(/PENDING|REVIEW/i)}, rejected ${bad.length}.`,
-    bad.length ? 'Rejected: ' + bad.join(', ') : '', failed.length ? 'Meta did not take: ' + failed.slice(0, 5).join(' | ') : '', 'Write FORMS again to see the latest.'].filter(Boolean).join('\n').slice(0, 3800);
+    bad.length ? 'Rejected: ' + bad.join(', ') : '', failed.length ? 'Meta did not take: ' + failed.slice(0, 5).join(' | ') : '', left ? `Still to send: ${left}. Write FORMS again and I send them.` : 'Write FORMS again to see the latest.'].filter(Boolean).join('\n').slice(0, 3800);
 }
 
 /* ---------- every ten minutes ---------- */
