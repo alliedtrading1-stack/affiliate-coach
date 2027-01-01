@@ -4,9 +4,9 @@ import * as T from '../lib/texts.ts';
 import { PICK_SYSTEM, HEAR_SYSTEM } from '../lib/picker.ts';
 import { next, opening } from '../lib/call.ts';
 
-const NAMES = { monday: ['name', 'whose post', 'link to the post', 'what she did well', 'what to add', 'her numbers', 'task of the week'], call: ['name', 'her call link'], parcel: ['name', 'piece', 'her link'], order_new: ['name', 'order number', 'her commission'], order_delivered: ['name', 'order number', 'her commission, plus bonus if any'], answer: ['name', "Mirza's own words"] };
+const NAMES = { monday: ['name', 'whose post', 'link to the post', 'what she did well', 'what to add', 'her numbers', 'the scoreboard line', 'task of the week'], evening: ['name', 'the task of the day'], silent: ['name'], posted: ['name', 'her link'], task1: ['her code'], call: ['name', 'her call link'], parcel: ['name', 'piece', 'her link'], order_new: ['name', 'order number', 'her commission'], order_delivered: ['name', 'order number', 'her commission, plus bonus if any'], answer: ['name', "Mirza's own words"] };
 NAMES.monday_call = [...NAMES.monday, 'her call link'];
-const named = (id) => { const o = T.TEMPLATES[id], f = (s) => s.replace(/\{\{(\d+)\}\}/g, (_, n) => `[${NAMES[id][n - 1]}]`); return { roman: f(o.roman), en: f(o.en) }; };
+const named = (id) => { const o = T.TEMPLATES[id], f = (s) => s.replace(/\{\{(\d+)\}\}/g, (_, n) => `[${(NAMES[id] || [])[n - 1]}]`); return { roman: f(o.roman), en: f(o.en) }; };
 /** The first thirteen, as read from their Instagram names on 25 Dec 2026; the Urdu spelling is Claude's and waits for Mirza's check. */
 const NAMED = [['@fitsbyfah_', 'Arfah', 'عرفہ'], ['@mariyamkhan77888', 'Mariyam', 'مریم'], ['@anums_core', 'Anum', 'انعم'], ['@kanwal_amir123', 'Kanwal', 'کنول'], ['@alish.bajwa', 'Alishba', 'علیشبہ'], ['@zellea_diaries', 'Zellea', 'زیلیا'], ['@tayyabamalik287', 'Tayyaba', 'طیبہ'], ['@mhm_sheikh11', 'Maham', 'ماہم'], ['@someone_.iykyk', 'not known yet', 'she will be asked'], ['@fatimazaramallick', 'Fatima', 'فاطمہ'], ['@by.eshalaesthetic', 'Eshal', 'ایشال'], ['@uroosaabidali_official', 'Uroosa', 'عروسہ'], ['@noorinabaig', 'Noorina', 'نورینہ']];
 const LABEL = { net: 'price with her 10% off', earn: 'her commission', pct: 'rate', who: 'whose post', good: 'what she did well', add: 'what to add', task: 'task of the week' };
@@ -95,6 +95,22 @@ ${table(['When', 'Roman Urdu', 'English'], [
   x('No answer covers it: Mirza is asked', f.hold), x('Part of it is not covered', f.hold_rest), x('Mirza has not answered after 18 hours', f.still_waiting), x("Mirza's answer after more than 24 hours", named('answer')), x('She sends an account or card number', f.no_details_here), x('Photo or video', f.please_type), x('A voice note it cannot make out', f.voice_unclear), x('She writes STOP', f.stopped), x('She writes START', f.started),
   ['A stranger writes', T.UNKNOWN_SENDER.split('\n\n')[0], T.UNKNOWN_SENDER.split('\n\n')[1]],
 ])}
+
+## Her first week
+
+From the day she joins the coach leads: one small task a day for seven days, each with three buttons (${Object.values(T.BTN).slice(0, 3).map((b) => b.roman + ' / ' + b.en).join(', ')}). One reminder the same evening if she was quiet. After two silent days one question with three buttons (${Object.values(T.BTN).slice(3).map((b) => b.roman + ' / ' + b.en).join(', ')}), and no new task until she answers. If she never answers she gets Mondays only. Tasks 5 to 7 wait for her parcel.
+
+${table(['When', 'Roman Urdu', 'English'], [
+  ...[1, 2, 3, 4, 5, 6, 7].map((n) => x('Task ' + n, named('task' + n))), x('Same evening, if she was quiet', named('evening')), x('Two silent days', named('silent')),
+  x('She taps Ho gaya', T.WEEK.task_done), x('She finishes task 7', T.WEEK.week_done), x('She taps Waqt nahi mila', { roman: T.WEEK.why_time.roman.replace('{task}', '[her task]'), en: T.WEEK.why_time.en.replace('{task}', '[her task]') }), x('She taps Samajh nahi aaya', T.WEEK.why_unclear), x('She posts', named('posted')),
+  x('Scoreboard, nobody has a sale yet', T.SCORE.none), x('Scoreboard, she has sales', T.SCORE.some), x('Added while she has no sale and the January bonus is open', T.SCORE.gap),
+])}
+
+## The seven tasks as voice notes
+
+She hears these when she taps Sun lein. They are recorded once, and nobody receives one before Mirza has heard all seven (HEAR) and written VOICE OK.
+
+${table(['Task', 'Urdu', 'English'], T.WEEK_VOICE.map((v, i) => [String(i + 1), v.ur, v.en]))}
 
 ## Monday’s lines
 

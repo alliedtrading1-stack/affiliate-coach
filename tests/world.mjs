@@ -19,19 +19,21 @@ export const PRODUCTS = [
   ['Gilt Trip — Black & Gold Sequinned Varsity Jacket', 'gilt-trip', '11499.00', 'Small,Medium'], ['Latte Lines — Neutral Multitone Crochet Hoodie', 'latte-lines', '9450.00', ''],
 ].map(([title, handle, price, on]) => ({ title, handle, variants: on ? on.split(',').map((t) => ({ title: t, available: true, price })) : [{ title: 'Default Title', available: false, price }] }));
 
-export async function world({ women = 3, approved = true, at = '2027-01-04T06:00:00Z', calls = false } = {}) {
+/** firstWeek: the seven daily tasks are on, as they are live. The older tests leave them off so that each looks at one thing. */
+export async function world({ women = 3, approved = true, at = '2027-01-04T06:00:00Z', calls = false, firstWeek = false } = {}) {
   const db = new PGlite();
   await db.exec(LIVE);
   await db.exec(readFileSync(new URL('../db/001_affiliate_coach.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../db/002_first_week.sql', import.meta.url), 'utf8'));
   for (let i = 1; i <= women; i++) await db.query(`insert into posheri.ai_affiliates (id, username, name, code, token, payout_account, payout_phone, status) values ($1, $2, $3, $4, 'SECRET-PAGE-KEY', '0123456789012', '03001234567', 'active')`, [i, `woman${i}`, `Woman${'abcdefghijklmnopqrstuvwxyz'[i]} Test`, `WOMAN${i}10`]);
   const w = {
-    db, clock: new Date(at), sent: [], waMode: 'ok', picks: {}, pickFails: false, suggestion: 'Ji, yeh ho sakta hai.', n: 0, logs: [], senses: {}, listenFails: false, heard: {},
+    db, clock: new Date(at), sent: [], waMode: 'ok', picks: {}, pickFails: false, suggestion: 'Ji, yeh ho sakta hai.', n: 0, logs: [], senses: {}, listenFails: false, heard: {}, forms: [],
     live: (sql, p) => w.asLive(() => db.query(sql, p)),
     async asLive(f) { await db.exec('reset role'); try { return await f(); } finally { await db.exec('set role affiliate_coach_app'); } },
     move(ms) { w.clock = new Date(w.clock.getTime() + ms); }, hours(h) { w.move(h * 3600_000); },
     to(who) { return w.sent.filter((s) => s.to.phone === who || s.to.userId === who); },
     last(who) { return w.to(who).at(-1); },
-    text(s) { return s.p.kind === 'template' ? `[${s.p.name}] ${s.p.params.join(' | ')}` : s.p.kind === 'reaction' ? s.p.emoji : s.p.body; },
+    text(s) { return s.p.kind === 'audio' ? '🔊 ' + s.p.body : s.p.kind === 'template' ? `[${s.p.name}] ${s.p.params.join(' | ')}` : s.p.kind === 'reaction' ? s.p.emoji : s.p.body; },
   };
   w.d = {
     q: async (sql, p = []) => (await db.query(sql, p)).rows,
@@ -42,8 +44,11 @@ export async function world({ women = 3, approved = true, at = '2027-01-04T06:00
         if (w.waMode === 'timeout') return { ok: false, refused: false, error: 'TimeoutError' };
         return { ok: true, waId };
       }, async read() {}, async media(id) { if (id === 'gone') throw new Error('MEDIA_404'); return id; },
+      async upload(file) { w.uploads = (w.uploads || 0) + 1; return 'media.' + w.uploads; },
+      forms: { async list() { return w.forms.map((f) => ({ name: f.name, status: f.status })); }, async submit(f) { if (w.formsRefuse?.test(f.name)) return { ok: false, error: '400: refused' }; w.forms.push({ name: f.name, status: 'PENDING', def: f }); return { ok: true }; } },
     },
     hear: async (audio) => w.heard[audio] ?? null,
+    speak: async (text, lang) => { w.spoken = [...(w.spoken || []), { text, lang }]; return new Blob([text]); },
     voice: calls ? { link: (t) => 'https://coach.example/call/' + t, draw: false, listen: async (words, said, pieces) => { w.listened = { words, said, pieces }; if (w.listenFails) throw new Error('AI_529'); return cleanSense(w.senses[words] ?? { reply: 'none' }); } } : undefined,
     pick: async (text) => { if (w.pickFails) throw new Error('AI_529'); w.picked = text; return w.picks[text] ?? { ask: true }; },
     suggest: async () => w.suggestion, products: async () => PRODUCTS, now: () => w.clock, ownerPhone: OWNER, agentPhone: AGENT, approved,
@@ -51,6 +56,7 @@ export async function world({ women = 3, approved = true, at = '2027-01-04T06:00
   };
   await db.exec('set role affiliate_coach_app');
   await A.syncMembers(w.d);
+  if (!firstWeek) await w.d.q(`update affiliate_coach.members set mode = 'monday'`);
 
   /** Someone writes to the agent. `who` is a phone number, or {userId} when WhatsApp hides the number. */
   w.write = async (who, text, o = {}) => {
@@ -65,6 +71,7 @@ export async function world({ women = 3, approved = true, at = '2027-01-04T06:00
   w.wakeOwner = async () => { await w.write(OWNER, 'ok'); w.sent.length = 0; };
   w.order = (id, aff, o = {}) => w.live(`insert into posheri.ai_affiliate_orders (order_id, affiliate_id, order_name, created_at, base_minor, status, delivered_at, flag) values ($1, $2, $3, $4, $5, $6, $7, $8)
     on conflict (order_id) do update set status = excluded.status, delivered_at = excluded.delivered_at`, [id, aff, o.name || '#' + id, o.created || w.clock, o.base ?? 526500, o.status || 'pending', o.delivered || null, o.flag || null]);
+  w.parcel = (id, creator, title = 'Olive Bloom Kurta', handle = 'olive-bloom-kurta') => w.live('insert into posheri.ai_pr_packages (id, creator, product_title, product_handle, delivered_at) values ($1, $2, $3, $4, $5) on conflict (id) do nothing', [id, creator, title, handle, w.clock]);
   w.post = (id, owner, caption, daysAgo = 1) => w.live('insert into posheri.ai_collab_comments (media_id, permalink, owner, caption, posted_at) values ($1, $2, $3, $4, $5)', [id, 'https://www.instagram.com/reel/' + id + '/', owner, caption, new Date(w.clock.getTime() - daysAgo * 86400_000)]);
   /** She opens her call link and talks. The voice service is played by its documented format: the whole talk so far, with our key words. */
   w.call = async (i, link) => {

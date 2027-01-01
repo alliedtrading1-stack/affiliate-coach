@@ -16,7 +16,7 @@ test('Monday: shown to Mirza at ten, sent to all 13 on his tap, never twice', as
   const b = round(w)[0].p.buttons[0].id;
   await w.write(OWNER, 'Send to all', { button: b }); assert.equal(mondays(w).length, 13); assert.match(w.last(OWNER).p.body, /sent to 13 women/);
   const t = w.last(w.phone(1)).p.body;
-  assert.equal(t, 'Salam Womanb! Is hafte ki post @woman4 ki hai: https://www.instagram.com/reel/A1/\n\nKya acha hai: apni sachi raaye likhi, dress ka naam likha.\nYeh bhi shamil karein: caption ke aakhir mein "Comment LINK" likhein.\n\nAap ka hisaab: pehli sale abhi baqi hai.\nIs hafte ka kaam: das jaanne walon ko voice note bhejein.\n\nKisi piece ka link chahiye to naam likh dein. Band karne ke liye STOP.');
+  assert.equal(t, 'Salam Womanb! Is hafte ki post @woman4 ki hai: https://www.instagram.com/reel/A1/\n\nKya acha hai: apni sachi raaye likhi, dress ka naam likha.\nYeh bhi shamil karein: caption ke aakhir mein "Comment LINK" likhein.\n\nAap ka hisaab: pehli sale abhi baqi hai.\nIs hafte ka scoreboard: abhi tak kisi ki sale nahi hui. Jo pehli sale laye gi, wohi sab se aage hogi.\nIs hafte ka kaam: das jaanne walon ko voice note bhejein.\n\nKisi piece ka link chahiye to naam likh dein. Band karne ke liye STOP.');
   assert.match(w.last(w.phone(3)).p.body, /^Hi Womand! This week's post is by @woman4/);
   await w.write(OWNER, 'Send to all', { button: b }); for (let i = 0; i < 20; i++) { w.move(600_000); await A.tick(w.d); }
   assert.equal(mondays(w).length, 13);
@@ -25,7 +25,7 @@ test('Monday: shown to Mirza at ten, sent to all 13 on his tap, never twice', as
 test('Monday: outside her 24 hours the approved form is used, with one-line values', async () => {
   const w = await ready(3); await w.post('A1', 'woman1', 'Rinkari Buzz, comment LINK'); w.hours(27); // Tuesday
   await A.prepareMonday(w.d); await w.write(OWNER, 'ok'); await w.write(OWNER, 'Send to all', { button: round(w).at(-1).p.buttons[0].id });
-  const s = mondays(w); assert.equal(s.length, 3); assert.ok(s.every((x) => x.p.kind === 'template' && x.p.name === `coach_monday_${x.to.phone.endsWith('3') ? 'en' : 'roman'}_v2` && x.p.params.length === 7 && x.p.params.every((p) => p && !/[\n\t]| {4}/.test(p))));
+  const s = mondays(w); assert.equal(s.length, 3); assert.ok(s.every((x) => x.p.kind === 'template' && x.p.name === `coach_monday_${x.to.phone.endsWith('3') ? 'en' : 'roman'}_v3` && x.p.params.length === 8 && x.p.params.every((p) => p && !/[\n\t]| {4}/.test(p))));
 });
 
 test('Monday: skipped means nobody; a reply changes the task; approved at night waits for ten', async () => {

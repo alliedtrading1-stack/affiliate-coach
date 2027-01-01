@@ -4,7 +4,7 @@ import type { Deps, Query } from './agent.ts';
 import { VERSION, type Lang } from './texts.ts';
 import { cloudApi } from './whatsapp.ts';
 import { claudeListener, claudePicker, claudeSuggester } from './picker.ts';
-import { callPass, transcriber } from './voice.ts';
+import { callPass, speaker, transcriber } from './voice.ts';
 import { shopProducts } from './products.ts';
 
 const need = (k: string) => { const v = process.env[k]?.trim(); if (!v) throw new Error('SETTING_MISSING: ' + k); return v; };
@@ -25,11 +25,12 @@ export const voicePass = (lang: Lang) => callPass({ apiKey: need('ELEVENLABS_API
 export function deps(): Deps {
   const apiKey = need('ANTHROPIC_API_KEY'), ear = process.env.ELEVENLABS_API_KEY?.trim();
   return {
-    q: query, wa: cloudApi({ token: need('WHATSAPP_TOKEN'), phoneNumberId: need('WHATSAPP_PHONE_NUMBER_ID'), version: process.env.META_API_VERSION }),
+    q: query, wa: cloudApi({ token: need('WHATSAPP_TOKEN'), phoneNumberId: need('WHATSAPP_PHONE_NUMBER_ID'), accountId: process.env.WHATSAPP_ACCOUNT_ID?.trim(), version: process.env.META_API_VERSION }),
     pick: claudePicker({ apiKey, model: process.env.PICK_MODEL }), suggest: claudeSuggester({ apiKey, model: process.env.SUGGEST_MODEL }),
     products: () => shopProducts(), now: () => new Date(), ownerPhone: need('OWNER_PHONE').replace(/\D/g, ''), agentPhone: need('AGENT_PHONE').replace(/\D/g, ''),
     approved: process.env.TEXTS_APPROVED?.trim() === VERSION, pageLink: (code) => `${baseUrl()}/open?c=${code}`,
     hear: ear ? transcriber({ apiKey: ear, model: process.env.HEAR_MODEL }) : undefined,
+    speak: ear && process.env.VOICE_NOTE_VOICE?.trim() ? speaker({ apiKey: ear, voiceId: process.env.VOICE_NOTE_VOICE.trim(), model: process.env.VOICE_NOTE_MODEL }) : undefined,
     voice: voiceOn() ? { link: (token) => `${baseUrl()}/call/${token}`, listen: claudeListener({ apiKey, model: process.env.PICK_MODEL }), draw: process.env.DRAW_APPROVED?.trim() === 'yes' } : undefined,
     log: (what, e) => console.error('[coach]', what, e instanceof Error ? e.message : 'error'),
   };

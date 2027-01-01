@@ -6,10 +6,10 @@
  */
 import { randomBytes } from 'node:crypto';
 import { FACTS, bonusRunning, bonusSales, callName, numbers, pkDate, pkHour, rs, type Order } from './facts.ts';
-import { ADD, ANSWERS, ASK_LANG, FLOW, GOOD, HER_NUMBERS, INVITE, JOIN_WORDS, NO_NAME, TASKS, UNKNOWN_SENDER, VERSION, fill, fillNamed, oneLine, renderTemplate, type AnswerId, type Lang, type TemplateId, type Text } from './texts.ts';
+import { ADD, ANSWERS, ASK_LANG, BTN, FLOW, FORM_BUTTONS, FORM_EXAMPLES, GOOD, HER_NUMBERS, INVITE, JOIN_WORDS, NO_NAME, OWNER_FORM, SCORE, TASKS, TEMPLATES, UNKNOWN_SENDER, VERSION, WEEK, WEEK_VOICE, fill, fillNamed, oneLine, renderTemplate, type AnswerId, type Lang, type TemplateId, type Text } from './texts.ts';
 import { herLink, linkMessage, findProducts, shortName, type Product } from './products.ts';
 import { cleanPick, hideNumbers, type Pick, type Picker, type Suggester, type Turn } from './picker.ts';
-import type { Button, IdChange, Incoming, Payload, Person, StatusUpdate, WhatsApp } from './whatsapp.ts';
+import type { Button, FormDef, IdChange, Incoming, Payload, Person, StatusUpdate, WhatsApp } from './whatsapp.ts';
 import { callsText, closeCalls, eveningSummary, offerCall, remindCalls, whoIsMissing, type Voice } from './call.ts';
 
 export type Query = (sql: string, params?: unknown[]) => Promise<any[]>;
@@ -23,6 +23,8 @@ export type Deps = {
   voice?: Voice;
   /** Writes a voice note down. */
   hear?: (audio: Blob) => Promise<string | null>;
+  /** Reads an approved sentence in the chosen voice: the sound for a voice note. */
+  speak?: (text: string, lang: Lang) => Promise<Blob>;
   /** Makes a one-time link to the page with all chats. */
   pageLink?: (code: string) => string;
   log?: (what: string, e: unknown) => void;
@@ -30,6 +32,8 @@ export type Deps = {
 export type Member = {
   id: number; affiliate_id: number; username: string; /** Empty if we do not know what to call her. */ name: string; name_ur: string; asked_name: boolean; code: string; affiliate_status: string; follower_pct: number; fixed_rate_pct: number | null;
   join_key: string; lang: Lang | null; status: 'invited' | 'joined' | 'stopped'; wa_user_id: string | null; wa_phone: string | null; joined_at: Date | null; last_in_at: Date | null;
+  /** Her first week: the last task sent, when, the highest task done, the task she was reminded of, when she was asked what is in the way. */
+  week_day: number; task_sent_at: Date | null; task_done: number; nudged: number; silent_at: Date | null; mode: 'week' | 'monday';
 };
 type Outcome = 'sent' | 'duplicate' | 'failed' | 'unclear' | 'blocked';
 
@@ -80,9 +84,11 @@ export async function reply(d: Deps, m: Member, body: string, o: ToHer): Promise
 export async function start(d: Deps, m: Member, id: TemplateId, params: string[], o: ToHer): Promise<Outcome> {
   if (m.status !== 'joined' || !d.approved || (await paused(d))) return 'blocked';
   const lang = m.lang || 'roman', p = params.map(oneLine), body = renderTemplate(id, lang, p);
-  const payload: Payload = open(m.last_in_at, d.now()) ? { kind: 'text', body } : { kind: 'template', name: `coach_${id}_${lang}_${VERSION}`, language: 'en', params: p };
+  const payload: Payload = open(m.last_in_at, d.now()) ? { kind: 'text', body, buttons: o.buttons } : { kind: 'template', name: formName_(id, lang), language: 'en', params: p, quick: o.buttons?.map((b) => b.id) };
   return deliver(d, person(m), { member: m.id, who: 'member', kind: o.kind, body, source: o.source || 'texts ' + VERSION, dedupe: o.dedupe }, payload);
 }
+/** The name of a form at Meta. */
+export const formName_ = (id: TemplateId, lang: Lang) => `coach_${id}_${lang}_${VERSION}`;
 const person = (m: Member): Person => ({ userId: m.wa_user_id, phone: m.wa_phone });
 
 /** To Mirza. Outside his window he first gets a short note; what waits is shown as soon as he answers. */
@@ -235,6 +241,7 @@ async function fromMember(d: Deps, m: Member, row: any) {
       await d.q('update affiliate_coach.members set asked_name = true where id = $1', [m.id]);
       await reply(d, m, FLOW.ask_name[m.lang], { kind: 'ask_name', dedupe: `name:${m.id}` });
     }
+    if (m.week_day < 1 && m.mode === 'week') await sendTask(d, m, 1); // the coach leads from the first minute
     if (chosen) return;
   } else if (row.button === 'lang:en' || row.button === 'lang:roman') {
     m.lang = row.button.slice(5) as Lang;
@@ -243,6 +250,8 @@ async function fromMember(d: Deps, m: Member, row: any) {
     return;
   }
   const lang = m.lang;
+
+  if (await weekButton(d, m, lang, row, key)) return;
 
   if (!text.trim()) { await reply(d, m, (row.kind === 'audio' ? FLOW.voice_unclear : FLOW.please_type)[lang], { kind: row.kind === 'audio' ? 'voice_unclear' : 'please_type', dedupe: key('type') }); return; }
   if (m.asked_name && !m.name) { // her answer to "what shall I call you?": one to three plain words, else it is something else
@@ -355,7 +364,7 @@ async function answerQuestion(d: Deps, id: number, words: string, by: string): P
 
 /* ---------- Mirza writes ---------- */
 
-const HELP = 'Write:\nWAITING: what needs you\nSTATUS: today in numbers\nCALLS: this week\'s calls\nCHAT @name: her last messages\nNAME @name Sana ثنا: what I call her, written and spoken\nPAGE: a link to all chats and calls\nPAUSE / RESUME: stop or start everything I send and say to affiliates';
+const HELP = 'Write:\nWAITING: what needs you\nSTATUS: today in numbers\nCALLS: this week\'s calls\nTASKS: each woman\'s first week\nFORMS: send the message forms to Meta, or see their status\nHEAR / HEAR EN: the seven tasks as voice notes; VOICE OK switches them on\nCHAT @name: her last messages\nNAME @name Sana ثنا: what I call her, written and spoken\nPAGE: a link to all chats and calls\nPAUSE / RESUME: stop or start everything I send and say to affiliates';
 
 async function fromOwner(d: Deps, row: any) {
   const say = (body: string, n = 'a', buttons?: Button[]) => toOwner(d, body.slice(0, buttons ? 1024 : 4000), { kind: 'to_mirza', dedupe: `own:${row.id}:${n}`, buttons });
@@ -395,6 +404,10 @@ async function fromOwner(d: Deps, row: any) {
   if (cmd === 'STATUS') { await say(await statusText(d)); return; }
   if (cmd === 'PAGE') { await say(await pageText(d)); return; }
   if (cmd === 'CALLS') { await say(await callsText(d)); return; }
+  if (cmd === 'TASKS') { await say(await tasksText(d)); return; }
+  if (cmd === 'FORMS') { await say(await formsText(d)); return; }
+  if (cmd === 'HEAR' || cmd === 'HEAR EN') { await say(await hearTasks(d, cmd === 'HEAR' ? 'roman' : 'en', row.id)); return; }
+  if (cmd === 'VOICE OK') { await setSetting(d, 'tasks_voice', 'yes'); await say('The button Sun lein now sends the voice notes you heard.'); return; }
   const named = text.match(/^name\s+@?([\w.]+)\s+([A-Za-z]{2,20})(?:\s+([\u0600-\u06FF ]{2,20}))?$/i);
   if (named) {
     const who = await d.q('update affiliate_coach.members set say_name = $2, say_name_ur = $3 where lower(username) = lower($1) returning username', [named[1], named[2][0].toUpperCase() + named[2].slice(1), named[3]?.trim() || null]);
@@ -498,7 +511,16 @@ async function roundParams(d: Deps, r: any, m: Member): Promise<string[]> {
   const lang = m.lang || 'roman', n = numbers(await herOrders(d, m.affiliate_id), m.fixed_rate_pct, d.now());
   const pickText = (t: Text) => t[lang];
   return [formName(m), '@' + r.post_username, r.permalink, r.good.map((g: keyof typeof GOOD) => pickText(GOOD[g])).join(', '), pickText(ADD[r.add_line as keyof typeof ADD]),
-    n.all ? fill(pickText(HER_NUMBERS.some), { delivered: n.delivered, pending: n.pending }) : pickText(HER_NUMBERS.none), String(r.task[lang])];
+    n.all ? fill(pickText(HER_NUMBERS.some), { delivered: n.delivered, pending: n.pending }) : pickText(HER_NUMBERS.none), await scoreLine(d, m.affiliate_id, lang), String(r.task[lang])];
+}
+/** Where she stands this month among the active affiliates, by orders with her code. Numbers only. */
+export async function scoreLine(d: Deps, affiliateId: number, lang: Lang): Promise<string> {
+  const rows = await d.q(`select a.id, (select count(*)::int from affiliate_coach.v_orders o where o.affiliate_id = a.id and o.status <> 'void' and not o.on_hold
+    and to_char(o.created_at at time zone 'Asia/Karachi', 'YYYY-MM') = $1) as n from affiliate_coach.v_affiliates a where a.status = 'active'`, [pkDate(d.now()).slice(0, 7)]);
+  const mine = Number(rows.find((r) => Number(r.id) === affiliateId)?.n ?? 0), top = Math.max(0, ...rows.map((r) => Number(r.n)));
+  if (!top) return SCORE.none[lang];
+  const rank = 1 + rows.filter((r) => Number(r.n) > mine).length;
+  return fill(SCORE.some[lang], { rank, n: rows.length, top, mine }) + (mine === 0 && bonusRunning(d.now()) ? ' ' + SCORE.gap[lang] : '');
 }
 export const roundOf = async (d: Deps, week: string) => { const r = (await d.q('select *, week::text as week from affiliate_coach.rounds where week = $1', [week]))[0]; if (r && typeof r.task === 'string') r.task = JSON.parse(r.task); return r; };
 export const receivers = async (d: Deps) => (await d.q(`${MEMBER} where m.status = 'joined' and a.status = 'active' order by m.id`)).map(toMember);
@@ -544,6 +566,9 @@ export async function news(d: Deps) {
       const custom = !p.product_handle || /^(multi|custom)-/.test(p.product_handle);
       await start(d, m, 'parcel', [formName(m), p.product_title, herLink(m.code, custom ? null : p.product_handle)], { kind: 'parcel', dedupe: `parcel:${p.id}` });
     }
+    for (const p of await d.q('select media_id from affiliate_coach.v_posts where affiliate_id = $1 and posted_at >= $2', [m.affiliate_id, from])) {
+      await start(d, m, 'posted', [formName(m), herLink(m.code)], { kind: 'posted', dedupe: `posted:${p.media_id}` });
+    }
     const all = await herOrders(d, m.affiliate_id), good = all.filter((o) => !o.on_hold && o.status !== 'void');
     const forBonus = bonusSales(all);
     for (const o of good) {
@@ -557,6 +582,161 @@ export async function news(d: Deps) {
       }
     }
   }
+}
+
+/* ---------- her first week: the coach leads ---------- */
+
+const SILENT_MS = 40 * 3600_000, GIVE_UP_MS = 5 * 86400_000, NUDGE_AFTER_MS = 6 * 3600_000, VOICE_FRESH_MS = 20 * 86400_000;
+const DONE = /^\W*(ho\s*gaya|hogaya|ho\s*gya|done|kar\s*(liya|diya|li|di))\W*$/i;
+const taskId = (n: number) => ('task' + n) as TemplateId;
+const taskParams = (n: number, m: { code: string }) => (n === 1 ? [m.code] : []);
+/** The task without "Aaj ka kaam (n/7): ". */
+export const taskBody = (n: number, lang: Lang, m: { code: string }) => renderTemplate(taskId(n), lang, taskParams(n, m)).replace(/^[^:]*:\s*/, '');
+const buttons = (lang: Lang, list: Array<[keyof typeof BTN, string]>): Button[] => list.map(([k, id]) => ({ id, title: BTN[k][lang] }));
+const taskButtons = (n: number, lang: Lang) => buttons(lang, [['done', `t:done:${n}`], ['hear', `t:hear:${n}`], ['call', 't:call']]);
+const col = (c: string) => `update affiliate_coach.members set ${c} where id = $1`;
+
+/** One task, with its three buttons. WhatsApp's refusal (a form not approved yet) is tried again the next day, not every ten minutes. */
+export async function sendTask(d: Deps, m: Member, n: number): Promise<Outcome> {
+  const r = await start(d, m, taskId(n), taskParams(n, m), { kind: 'task', dedupe: `task:${m.id}:${n}`, buttons: taskButtons(n, m.lang || 'roman') });
+  if (r === 'sent' || r === 'unclear' || r === 'duplicate') await d.q(col('week_day = greatest(week_day, $2), task_sent_at = $3'), [m.id, n, d.now()]);
+  else if (r === 'failed') {
+    await d.q(col('task_sent_at = $2, nudged = week_day'), [m.id, d.now()]); // and no reminder tonight for yesterday's task
+    await toOwner(d, `WhatsApp refused today's task for @${m.username}. Most likely Meta has not approved the form yet: write FORMS to see. I try again tomorrow.`, { kind: 'task_refused', dedupe: `taskfail:${pkDate(d.now())}` });
+  }
+  return r;
+}
+/** Tasks 5 to 7 need the piece in her hands; a woman who has already posted goes straight to the last one. */
+async function nextTask(d: Deps, m: Member): Promise<number | 'wait' | 'over'> {
+  let n = m.week_day + 1;
+  if (n > 7) return 'over';
+  if (n >= 5) {
+    const posted = (await d.q('select 1 from affiliate_coach.v_posts where affiliate_id = $1 limit 1', [m.affiliate_id])).length > 0;
+    if (posted) n = 7;
+    else if (!(await d.q('select 1 from affiliate_coach.v_parcels where affiliate_id = $1 and delivered_at is not null limit 1', [m.affiliate_id])).length) return 'wait';
+  }
+  return n;
+}
+/** Each morning the next task; the same evening one reminder; after two silent days one question; after that, Mondays only. */
+export async function weekTasks(d: Deps) {
+  if (!d.approved || (await paused(d)) || !inHours(d.now())) return;
+  const now = d.now(), today = pkDate(now);
+  for (const m of await receivers(d)) {
+    if (m.mode !== 'week' || !m.lang || m.week_day < 1 || !m.task_sent_at) continue;
+    const lang = m.lang, sent = new Date(m.task_sent_at), lastIn = m.last_in_at ? new Date(m.last_in_at) : sent, quiet = lastIn <= sent;
+    if (m.silent_at) {
+      if (lastIn <= new Date(m.silent_at)) { if (now.getTime() - new Date(m.silent_at).getTime() > GIVE_UP_MS) await d.q(col(`mode = 'monday'`), [m.id]); continue; }
+      await d.q(col('silent_at = null, task_sent_at = $2, nudged = week_day'), [m.id, now]); // she answered: her tasks go on tomorrow morning, with no reminder for the old one
+      continue;
+    }
+    if (pkDate(sent) === today) {
+      if (pkHour(now) >= 19 && quiet && m.task_done < m.week_day && m.nudged < m.week_day && now.getTime() - sent.getTime() >= NUDGE_AFTER_MS) {
+        await d.q(col('nudged = $2'), [m.id, m.week_day]);
+        await start(d, m, 'evening', [formName(m), taskBody(m.week_day, lang, m)], { kind: 'evening', dedupe: `evening:${m.id}:${m.week_day}` });
+      }
+      continue;
+    }
+    if (now.getTime() - lastIn.getTime() >= SILENT_MS) {
+      await d.q(col('silent_at = $2'), [m.id, now]);
+      await start(d, m, 'silent', [formName(m)], { kind: 'silent', dedupe: `silent:${m.id}:${m.week_day}`, buttons: buttons(lang, [['time', 's:time'], ['unclear', 's:unclear'], ['parcel', 's:parcel']]) });
+      continue;
+    }
+    if (pkHour(now) >= 13) continue; // a new task belongs to the morning
+    const n = await nextTask(d, m);
+    if (n === 'over') await d.q(col(`mode = 'monday'`), [m.id]);
+    else if (n !== 'wait') await sendTask(d, m, n);
+  }
+}
+/** What she taps under a task or under the question, and "ho gaya" written out. True if that was all she meant. */
+async function weekButton(d: Deps, m: Member, lang: Lang, row: any, key: (n: string) => string): Promise<boolean> {
+  const b = String(row.button || '').split(':'), text = String(row.body || '');
+  const typedDone = !row.button && m.week_day > 0 && m.task_done < m.week_day && DONE.test(text);
+  if (b[0] === 't' && b[1] === 'done' || typedDone) {
+    const n = Math.min(Math.max(Number(b[2]) || m.week_day, 1), Math.max(m.week_day, 1));
+    await d.q(col('task_done = greatest(task_done, $2)'), [m.id, n]);
+    await reply(d, m, fillNamed((n >= 7 ? WEEK.week_done : WEEK.task_done)[lang], m.name), { kind: n >= 7 ? 'week_done' : 'task_done', dedupe: key('done') });
+    return true;
+  }
+  if (b[0] === 't' && b[1] === 'hear') {
+    const n = Math.min(Math.max(Number(b[2]) || m.week_day || 1, 1), 7);
+    let mediaId: string | null = null;
+    try { if ((await setting(d, 'tasks_voice')) === 'yes') mediaId = await taskVoice(d, n, lang); } catch (e) { d.log?.('task voice', e); }
+    if (mediaId && d.approved && !(await paused(d))) await deliver(d, person(m), { member: m.id, who: 'member', kind: 'task_voice', body: voiceWords(n, lang), source: 'texts ' + VERSION, dedupe: key('hear') }, { kind: 'audio', mediaId, body: voiceWords(n, lang) });
+    else await reply(d, m, renderTemplate(taskId(n), lang, taskParams(n, m)), { kind: 'task', dedupe: key('hear'), buttons: taskButtons(n, lang) }); // no sound yet: the task in writing
+    return true;
+  }
+  if (b[0] === 't' && b[1] === 'call') {
+    const link = await offerCall(d, m);
+    if (link) await reply(d, m, fill(FLOW.call_link[lang], { link }), { kind: 'call_link', dedupe: key('call') });
+    else { const first = await askOwner(d, m, 'She tapped "Call karein" under a task. Calls are not switched on.', [], false); if (first) await reply(d, m, FLOW.hold[lang], { kind: 'hold', dedupe: key('call') }); }
+    return true;
+  }
+  if (b[0] === 's' && b[1] === 'time') { await reply(d, m, fill(WEEK.why_time[lang], { task: taskBody(Math.max(m.week_day, 1), lang, m) }), { kind: 'why_time', dedupe: key('why') }); return true; }
+  if (b[0] === 's' && b[1] === 'unclear') {
+    const n = Math.max(m.week_day, 1);
+    await reply(d, m, WEEK.why_unclear[lang], { kind: 'why_unclear', dedupe: key('why'), buttons: buttons(lang, [['hear', `t:hear:${n}`], ['call', 't:call']]) }); return true;
+  }
+  if (b[0] === 's' && b[1] === 'parcel') {
+    const first = await askOwner(d, m, 'She says her parcel or the size is in the way of her task.', await history(d, m.id, Number(row.id)), false);
+    if (first) await reply(d, m, FLOW.hold[lang], { kind: 'hold', dedupe: key('why') });
+    return true;
+  }
+  return false;
+}
+const voiceWords = (n: number, lang: Lang) => WEEK_VOICE[n - 1][lang === 'en' ? 'en' : 'ur'];
+/** The sound of one task at WhatsApp: made once, used for everyone, made again before WhatsApp forgets it. */
+export async function taskVoice(d: Deps, n: number, lang: Lang): Promise<string | null> {
+  if (!d.speak || !d.wa.upload) return null;
+  const k = `voice:${VERSION}:task${n}:${lang}`, [id, at] = String((await setting(d, k)) || '').split(' ');
+  if (id && d.now().getTime() - Number(at) < VOICE_FRESH_MS) return id;
+  const fresh = await d.wa.upload(await d.speak(voiceWords(n, lang), lang), 'audio/mpeg');
+  await setSetting(d, k, `${fresh} ${d.now().getTime()}`);
+  return fresh;
+}
+/** Mirza hears the seven voice notes before any woman does. */
+async function hearTasks(d: Deps, lang: Lang, rowId: number): Promise<string> {
+  if (!d.speak || !d.wa.upload) return 'Voice notes are not set up: the setting VOICE_NOTE_VOICE is missing.';
+  let n = 0;
+  for (let i = 1; i <= 7; i++) {
+    try {
+      const mediaId = await taskVoice(d, i, lang);
+      if (mediaId && (await deliver(d, await owner(d), { member: null, who: 'owner', kind: 'task_voice', body: voiceWords(i, lang), source: 'agent', dedupe: `hear:${rowId}:${i}` }, { kind: 'audio', mediaId, body: voiceWords(i, lang) })) === 'sent') n++;
+    } catch (e) { d.log?.('hear tasks', e); }
+  }
+  return n === 7 ? `Those are the seven tasks in ${lang === 'en' ? 'English' : 'Urdu'}. If they sound right, write VOICE OK and the button Sun lein sends them. Until then it sends the task in writing.` : `I could make ${n} of 7 voice notes. Tell Claude.`;
+}
+async function tasksText(d: Deps): Promise<string> {
+  const all = await receivers(d);
+  if (!all.length) return 'Nobody has joined yet.';
+  return all.map((m) => `@${m.username}: ${m.mode === 'monday' ? (m.week_day >= 7 ? 'first week over' : `stopped at task ${m.week_day}, Mondays only`) : `task ${m.week_day}/7`}, done ${m.task_done}${m.silent_at ? ', SILENT, asked what is in the way' : ''}`).join('\n').slice(0, 3800);
+}
+
+/* ---------- the message forms at Meta ---------- */
+
+/** Every form of this version, as Meta wants it. */
+export function formDefs(): FormDef[] {
+  const out: FormDef[] = [{ name: `coach_owner_${VERSION}`, language: 'en', category: 'UTILITY', body: OWNER_FORM, examples: ['something is waiting for you'], buttons: [] }];
+  for (const id of Object.keys(TEMPLATES) as TemplateId[]) for (const lang of ['roman', 'en'] as Lang[]) {
+    out.push({ name: formName_(id, lang), language: 'en', category: TEMPLATES[id].category, body: TEMPLATES[id][lang], examples: FORM_EXAMPLES[id], buttons: (FORM_BUTTONS[id] || []).map((k) => BTN[k][lang]) });
+  }
+  return out;
+}
+/** Sends the forms Meta does not have yet, then says where each one stands. */
+async function formsText(d: Deps): Promise<string> {
+  if (!d.wa.forms) return 'The forms are not set up: the setting WHATSAPP_ACCOUNT_ID is missing.';
+  const want = formDefs();
+  let have: Array<{ name: string; status: string }>;
+  try { have = await d.wa.forms.list(); } catch (e) { d.log?.('forms', e); return 'Meta did not give me the list of forms. Try again in a minute.'; }
+  const failed: string[] = [];
+  let sent = 0;
+  for (const f of want.filter((f) => !have.some((h) => h.name === f.name))) {
+    const r = await d.wa.forms.submit(f);
+    if (r.ok) { sent++; have.push({ name: f.name, status: 'PENDING' }); } else failed.push(`${f.name}: ${r.error}`);
+  }
+  const mine = have.filter((h) => want.some((f) => f.name === h.name)), count = (s: RegExp) => mine.filter((h) => s.test(h.status)).length;
+  const bad = mine.filter((h) => /REJECT|DISABLED|PAUSED/i.test(h.status)).map((h) => h.name.replace(/^coach_/, ''));
+  return [`Forms for ${VERSION}: ${want.length} in all.${sent ? ` Sent to Meta just now: ${sent}.` : ''}`, `Approved ${count(/APPROVED/i)}, in review ${count(/PENDING|REVIEW/i)}, rejected ${bad.length}.`,
+    bad.length ? 'Rejected: ' + bad.join(', ') : '', failed.length ? 'Meta did not take: ' + failed.slice(0, 5).join(' | ') : '', 'Write FORMS again to see the latest.'].filter(Boolean).join('\n').slice(0, 3800);
 }
 
 /* ---------- every ten minutes ---------- */
@@ -602,7 +782,7 @@ export async function tick(d: Deps) {
     ['members', () => syncMembers(d)], ['sweep', () => sweep(d)],
     ['monday', async () => { if (day === 1 && inHours(d.now())) await prepareMonday(d); }],
     ['rounds', async () => { if (inHours(d.now()) && d.approved && !(await paused(d))) await sendRounds(d); }],
-    ['news', async () => { if (inHours(d.now())) await news(d); }], ['remind', () => remind(d)],
+    ['news', async () => { if (inHours(d.now())) await news(d); }], ['week', () => weekTasks(d)], ['remind', () => remind(d)],
     ['calls', async () => { await closeCalls(d); await eveningSummary(d); await whoIsMissing(d); }],
   ];
   const errors: string[] = [];

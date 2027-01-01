@@ -3,18 +3,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../lib/texts.ts';
 import { A, C, OWNER, PRODUCTS, pick, world } from './world.mjs';
-import { allWritten, spokenAs } from './approved.mjs';
+import { allVoiced, allWritten, spokenAs } from './approved.mjs';
 
 const HER = ['جی ہاں', 'نہیں', 'جی', 'پیسے کب ملیں گے', 'کچھ اور بات', 'ہیلو ہیلو', '...', 'میرا نمبر 0300 1234567 ہے', 'rinkari buzz ka link', 'dobara?', 'aap kaun', 'Allah Hafiz'];
 for (const seed of (process.env.SEEDS || '1,2,3').split(',').map(Number)) test(`a month at random, no. ${seed}`, async () => {
   let s = seed * 7919; const r = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648, any = (a) => a[Math.floor(r() * a.length)];
-  const w = await world({ women: 13, at: '2027-01-01T04:00:00Z', calls: true }), ids = Object.keys(T.ANSWERS), words = new Set(['Ji, yeh ho sakta hai.', 'hello there']); let orders = 0, posts = 0, notes = 0;
+  const w = await world({ women: 13, at: '2027-01-01T04:00:00Z', calls: true, firstWeek: true }), ids = Object.keys(T.ANSWERS), words = new Set(['Ji, yeh ho sakta hai.', 'hello there']); let orders = 0, posts = 0, notes = 0;
   await w.live(`update posheri.ai_affiliates set name = null where id in (3, 9)`); await w.live(`update posheri.ai_affiliates set name = '♡ 𝑨𝒍𝒊𝒔𝒉𝒃𝒂 ✨' where id = 5`); await w.live(`update posheri.ai_affiliates set fixed_rate_pct = 20, follower_pct = 15 where id = 7`);
   w.d.pick = async () => (r() < 0.05 ? Promise.reject(new Error('AI_529')) : pick({ answers: r() < 0.6 ? [any(ids)] : [], piece: r() < 0.2 ? any(PRODUCTS).title : null, numbers: r() < 0.1, call: r() < 0.08, smalltalk: r() < 0.1, ask: r() < 0.15 }));
   const listen = w.d.voice.listen; w.d.voice.listen = async (a, b, c) => {
     if (r() < 0.06) throw new Error('AI_529');
     w.senses[a] = { reply: any(['yes', 'no', 'none', 'none', 'later']), repeat: r() < 0.1, who: r() < 0.07, bye: r() < 0.05, answers: r() < 0.35 ? [any(ids), any(ids)].slice(0, 1 + Math.floor(r() * 2)) : [], piece: r() < 0.12 ? any([...PRODUCTS.map((p) => p.title), 'No Such Piece']) : null, numbers: r() < 0.08, ask: r() < 0.12, urgent: false }; return listen(a, b, c);
   };
+  await w.d.q(`insert into affiliate_coach.settings (key, value) values ('tasks_voice', 'yes')`); let parcels = 0;
   const joined = new Set(), stopped = new Set(), talks = []; let live = 0;
   for (let step = 0; step < 31 * 24; step++) {
     w.hours(1); const x = r();
@@ -23,6 +24,7 @@ for (const seed of (process.env.SEEDS || '1,2,3').split(',').map(Number)) test(`
       const i = 1 + Math.floor(r() * 13);
       if (!joined.has(i)) { await w.join(i, any(['roman', 'en', null])); joined.add(i); if (r() < 0.6) await w.write(w.phone(i), any(['Sana', 'message'])); }
       else if (r() < 0.04) { await w.write(w.phone(i), 'STOP'); stopped.add(i); } else if (stopped.has(i) && r() < 0.3) { await w.write(w.phone(i), 'START'); stopped.delete(i); }
+      else if (r() < 0.3) await w.write(w.phone(i), any(['Ho gaya', 'Sun lein', 'Call karein', 'ho gaya', 'x']), r() < 0.85 ? { button: any(['t:done:' + (1 + Math.floor(r() * 7)), 't:done:x', 't:hear:' + (1 + Math.floor(r() * 9)), 't:call', 's:time', 's:unclear', 's:parcel']) } : {}); // she taps under a task, or writes it out
       else if (r() < 0.2) { const id = 'note' + ++notes; if (r() < 0.8) w.heard[id] = 'voice ' + id; await w.write(w.phone(i), '', { type: 'audio', media: id }); }
       else { const m = await w.write(w.phone(i), 'message ' + step); if (r() < 0.2) await w.write(w.phone(i), 'message ' + step, { waId: m.waId }); }
     }
@@ -40,6 +42,7 @@ for (const seed of (process.env.SEEDS || '1,2,3').split(',').map(Number)) test(`
     }
     if (r() < 0.06) { const id = 'o' + ++orders; await w.order(id, 1 + Math.floor(r() * 13), { base: 200000 + Math.floor(r() * 800000) }); }
     if (orders && r() < 0.06) await w.live(`update posheri.ai_affiliate_orders set status = 'delivered', delivered_at = $1 where order_id = $2 and status = 'pending'`, [w.clock, 'o' + (1 + Math.floor(r() * orders))]);
+    if (r() < 0.03) await w.parcel(++parcels, 'woman' + (1 + Math.floor(r() * 13)));
     if (r() < 0.05) await w.post('p' + ++posts, 'woman' + (1 + Math.floor(r() * 13)), any(['my honest review of Rinkari Buzz', '10/10', 'size M, height 5\'4, comment LINK', 'love it']), 0);
     if (r() < 0.12) {
       const n = w.to(OWNER).filter((m) => m.p.buttons?.length || /Question from/.test(m.p.body || '')).at(-1), y = r();
@@ -55,7 +58,7 @@ for (const seed of (process.env.SEEDS || '1,2,3').split(',').map(Number)) test(`
   // 1. Written: only approved words, or Mirza's own. The draw is never written.
   for (const x of rows) {
     if (/^mirza/.test(x.source)) { const body = x.body.replace(/^(Salam|Hi) .*?: /, '').replace(/ \. (Aur kuch|If there).*$/, ''); assert.ok(words.has(body), 'not his words: ' + x.body); continue; }
-    assert.equal(x.source, 'texts v2'); if (x.kind === 'heart') continue; assert.ok(!/lucky/i.test(x.body));
+    assert.equal(x.source, 'texts v3'); if (x.kind === 'heart') continue; if (x.kind === 'task_voice') { assert.ok(allVoiced.has(x.body), 'not a recorded task: ' + x.body); continue; } assert.ok(!/lucky/i.test(x.body));
     if (/^(monday|parcel|order_new|order_delivered|welcome|still_waiting|stopped|started|greet|ask_lang|call_reminder)$/.test(x.kind) || !x.body.includes('\n\n')) assert.ok(allWritten.some((re) => re.test(x.body)), x.kind + ': ' + x.body);
     else for (const p of x.body.split('\n\n')) assert.ok(allWritten.some((re) => re.test(p)), x.kind + ' | ' + p);
   }
@@ -77,7 +80,7 @@ for (const seed of (process.env.SEEDS || '1,2,3').split(',').map(Number)) test(`
   assert.ok(turns.some((t) => t.facts.bonus === 'tell' && t.ids.includes('bonus')), 'the bonus was never told');
   assert.equal((await w.d.q(`select count(*)::int as n from affiliate_coach.calls where status = 'live'`))[0].n, 0);
   // 6. What we start stays between 10 and 21 o'clock.
-  for (const x of rows.filter((x) => ['monday', 'parcel', 'order_new', 'order_delivered', 'still_waiting', 'call_reminder'].includes(x.kind))) { const h = (new Date(x.at).getUTCHours() + 5) % 24; assert.ok(h >= 10 && h < 21, `${x.kind} at ${h}`); }
+  for (const x of rows.filter((x) => ['monday', 'parcel', 'order_new', 'order_delivered', 'still_waiting', 'call_reminder', 'evening', 'silent', 'posted'].includes(x.kind) || /^task:\d+:[2-7]$/.test(x.dedupe_key))) { const h = (new Date(x.at).getUTCHours() + 5) % 24; assert.ok(h >= 10 && h < 21, `${x.kind} at ${h}`); }
   // 7. Nobody who has not joined gets anything.
   const ok = new Set([...joined].map((i) => w.phone(i))); assert.ok(toHer.every((x) => ok.has(x.to.phone)));
   // 8. Free text only inside her 24 hours; outside it always the approved form, never with an empty blank.
@@ -87,4 +90,18 @@ for (const seed of (process.env.SEEDS || '1,2,3').split(',').map(Number)) test(`
   assert.equal((await w.d.q(`select count(*)::int as n from affiliate_coach.messages where direction = 'in' and status <> 'done'`))[0].n, 0);
   assert.equal((await w.d.q(`select (select count(*) from affiliate_coach.call_turns where her like '%1234567%') + (select count(*) from affiliate_coach.questions where question like '%1234567%') as n`))[0].n, 0);
   assert.deepEqual([...new Set(w.logs.map((l) => l.replace(/ \d+/, '')))].filter((l) => !['pick: AI_529', 'listen: AI_529'].includes(l)), []);
+  // 10. Her first week: tasks in order, one new task a day at most, the evening line only on the day of its task, and after the question nothing new until she writes.
+  const day = (t) => new Date(new Date(t).getTime() + 5 * 3600_000).toISOString().slice(0, 10);
+  let tasks = 0, evenings = 0, silents = 0, voiced = 0;
+  for (const [, mem] of m) {
+    const mine = rows.filter((x) => Number(x.member_id) === mem.id).sort((a, b) => Number(a.id) - Number(b.id)), ins = (await w.d.q(`select at from affiliate_coach.messages where member_id = $1 and direction = 'in' order by at`, [mem.id])).map((x) => new Date(x.at));
+    const t = mine.filter((x) => /^task:\d+:\d$/.test(x.dedupe_key)), ns = t.map((x) => Number(x.dedupe_key.split(':')[2]));
+    assert.deepEqual(ns, [...ns].sort((a, b) => a - b), 'tasks out of order'); assert.equal(new Set(ns).size, ns.length, 'a task twice'); assert.ok(ns.every((n) => n >= 1 && n <= 7));
+    const days = t.filter((x) => !/:1$/.test(x.dedupe_key)).map((x) => day(x.at)); assert.equal(new Set(days).size, days.length, 'two new tasks on one day');
+    for (const e of mine.filter((x) => x.kind === 'evening')) { const of = t.find((x) => x.dedupe_key.endsWith(':' + e.dedupe_key.split(':')[2])); assert.ok(of && day(of.at) === day(e.at) && new Date(e.at) - new Date(of.at) >= 6 * 3600_000, 'evening line on the wrong day or too soon'); evenings++; }
+    for (const q of mine.filter((x) => x.kind === 'silent' && x.status === 'sent')) { const back = ins.find((a) => a > new Date(q.at)); assert.ok(!t.some((x) => new Date(x.at) > new Date(q.at) && (!back || new Date(x.at) < back)), 'a task after the question, before she wrote'); silents++; }
+    if (ns.some((n) => n === 5 || n === 6)) assert.ok((await w.d.q('select 1 from affiliate_coach.v_parcels where affiliate_id = $1', [mem.affiliate_id])).length, 'a task with the piece before her parcel');
+    tasks += t.length; voiced += mine.filter((x) => x.kind === 'task_voice').length;
+  }
+  assert.ok(tasks > 25 && evenings > 3 && silents > 1 && voiced > 1, `the first week was lived: ${tasks} tasks, ${evenings} evening lines, ${silents} questions, ${voiced} voice notes`);
 });

@@ -13,6 +13,7 @@ import { findProducts, herLink } from '../lib/products.ts';
 import { A, PRODUCTS } from './world.mjs';
 
 const groups = { ANSWERS: T.ANSWERS, FLOW: T.FLOW, TEMPLATES: T.TEMPLATES, GOOD: T.GOOD, ADD: T.ADD, HER_NUMBERS: T.HER_NUMBERS, CALL: T.CALL, PAGE: T.PAGE, NO_NAME: { no_name: T.NO_NAME }, INVITE: { invite: T.INVITE }, TASKS: Object.fromEntries(T.TASKS.map((t, i) => [i, t])) };
+groups.WEEK = T.WEEK; groups.SCORE = T.SCORE; groups.BTN = T.BTN;
 groups.SPOKEN = Object.fromEntries(Object.entries(T.ANSWERS).filter(([, a]) => a.call).map(([id, a]) => [id, a.call]));
 const every = Object.entries(groups).flatMap(([g, o]) => Object.entries(o).flatMap(([id, t]) => ['roman', 'en'].map((l) => ({ g, id, l, t: t[l], other: t[l === 'en' ? 'roman' : 'en'] }))));
 
@@ -21,7 +22,7 @@ test('every text exists in both languages with the same figures and the same bla
   for (const x of every) { assert.ok(x.t?.trim(), `${x.g}.${x.id}.${x.l}`); assert.equal(fig(x.t.replace(/START|STOP/g, '')), fig(x.other), `${x.g}.${x.id}: figures differ`); assert.equal(blanks(x.t), blanks(x.other), `${x.g}.${x.id}: blanks differ`); }
 });
 test('only figures that Mirza has decided appear anywhere', () => {
-  const ok = new Set(['10', '12', '15', '25', '1', '14', '1,000', '350', '7', '48', '500', '12,000', '31', '21', '2', '3', '5', '22', '7,000']);
+  const ok = new Set(['10', '12', '15', '25', '1', '14', '1,000', '350', '7', '48', '500', '12,000', '31', '21', '2', '3', '5', '22', '7,000', '4', '6']); // 4 and 6 only as the number of a task, "(4/7)"
   assert.equal(FACTS.drawRs, 7000);
   for (const x of every) for (const n of x.t.replace(/\{\{\d+\}\}/g, '').match(/\d+(,\d{3})*/g) || []) assert.ok(ok.has(n), `${x.g}.${x.id}: ${n}`);
 });

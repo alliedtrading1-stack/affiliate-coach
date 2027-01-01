@@ -9,11 +9,15 @@ export type IdChange = { oldUserId: string; newUserId: string; phone: string | n
 export type Button = { id: string; title: string };
 export type Payload =
   | { kind: 'text'; body: string; buttons?: Button[]; replyTo?: string }
-  | { kind: 'template'; name: string; language: string; params: string[] }
+  | { kind: 'template'; name: string; language: string; params: string[]; /** What each button sends back, in the order of the form's buttons. */ quick?: string[] }
+  | { kind: 'audio'; mediaId: string; /** The words that are spoken, for our record. */ body: string }
   | { kind: 'reaction'; emoji: string; messageId: string };
+/** A message form as Meta wants it for approval. */
+export type FormDef = { name: string; language: string; category: 'MARKETING' | 'UTILITY'; body: string; examples: string[]; buttons: string[] };
+export type Forms = { submit: (f: FormDef) => Promise<{ ok: boolean; error?: string }>; list: () => Promise<Array<{ name: string; status: string }>> };
 /** ok: WhatsApp took it. refused: it certainly did not go. unclear: nobody knows, so it is never sent again by itself. */
 export type SendResult = { ok: true; waId: string } | { ok: false; refused: boolean; error: string };
-export type WhatsApp = { send: (to: Person, p: Payload) => Promise<SendResult>; read: (waId: string) => Promise<void>; media?: (id: string) => Promise<Blob> };
+export type WhatsApp = { send: (to: Person, p: Payload) => Promise<SendResult>; read: (waId: string) => Promise<void>; media?: (id: string) => Promise<Blob>; /** Hands WhatsApp a sound file and returns its id there. */ upload?: (file: Blob, mime: string) => Promise<string>; forms?: Forms };
 
 export function validSignature(raw: string, header: string | null, appSecret: string) {
   if (!header?.startsWith('sha256=') || !appSecret) return false;
@@ -56,6 +60,13 @@ export function parseWebhook(body: any, phoneNumberId: string) {
   return { incoming, statuses, changes };
 }
 
+/** The form as Meta's template API takes it. */
+export function formRequest(f: FormDef) {
+  const components: unknown[] = [{ type: 'BODY', text: f.body, ...(f.examples.length ? { example: { body_text: [f.examples] } } : {}) }];
+  if (f.buttons.length) components.push({ type: 'BUTTONS', buttons: f.buttons.map((text) => ({ type: 'QUICK_REPLY', text })) });
+  return { name: f.name, language: f.language, category: f.category, components };
+}
+
 /** The request body. A phone number is preferred while we have one, because then WhatsApp keeps showing it to us. */
 export function buildRequest(to: Person, p: Payload) {
   const base: Record<string, unknown> = { messaging_product: 'whatsapp', recipient_type: 'individual' };
@@ -63,8 +74,11 @@ export function buildRequest(to: Person, p: Payload) {
   else if (to.userId) base.recipient = to.userId;
   else throw new Error('NO_RECIPIENT');
   if (p.kind === 'reaction') return { ...base, type: 'reaction', reaction: { message_id: p.messageId, emoji: p.emoji } };
+  if (p.kind === 'audio') return { ...base, type: 'audio', audio: { id: p.mediaId } };
   if (p.kind === 'template') {
-    return { ...base, type: 'template', template: { name: p.name, language: { code: p.language }, components: [{ type: 'body', parameters: p.params.map((text) => ({ type: 'text', text })) }] } };
+    const components: unknown[] = p.params.length ? [{ type: 'body', parameters: p.params.map((text) => ({ type: 'text', text })) }] : [];
+    (p.quick || []).forEach((payload, i) => components.push({ type: 'button', sub_type: 'quick_reply', index: String(i), parameters: [{ type: 'payload', payload }] }));
+    return { ...base, type: 'template', template: { name: p.name, language: { code: p.language }, ...(components.length ? { components } : {}) } };
   }
   const context = p.replyTo ? { context: { message_id: p.replyTo } } : {};
   if (p.buttons?.length) {
@@ -73,8 +87,9 @@ export function buildRequest(to: Person, p: Payload) {
   return { ...base, ...context, type: 'text', text: { body: p.body, preview_url: true } };
 }
 
-export function cloudApi(o: { token: string; phoneNumberId: string; version?: string; fetchImpl?: typeof fetch; timeoutMs?: number }): WhatsApp {
-  const url = `https://graph.facebook.com/${o.version || 'v26.0'}/${o.phoneNumberId}/messages`;
+export function cloudApi(o: { token: string; phoneNumberId: string; /** The WhatsApp Business account, for the message forms. */ accountId?: string; version?: string; fetchImpl?: typeof fetch; timeoutMs?: number }): WhatsApp {
+  const root = `https://graph.facebook.com/${o.version || 'v26.0'}`, url = `${root}/${o.phoneNumberId}/messages`;
+  const auth = { Authorization: 'Bearer ' + o.token };
   const call = async (body: unknown): Promise<{ status: number; json: any }> => {
     const r = await (o.fetchImpl || fetch)(url, {
       method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(o.timeoutMs || 15000),
@@ -102,5 +117,34 @@ export function cloudApi(o: { token: string; phoneNumberId: string; version?: st
       return file.blob();
     },
     async read(waId) { try { await call({ messaging_product: 'whatsapp', status: 'read', message_id: waId }); } catch { /* blue ticks are not worth an error */ } },
+    async upload(file, mime) {
+      const body = new FormData();
+      body.set('messaging_product', 'whatsapp'); body.set('type', mime); body.set('file', new Blob([await file.arrayBuffer()], { type: mime }), 'note.' + (mime.includes('ogg') ? 'ogg' : 'mp3'));
+      const r = await (o.fetchImpl || fetch)(`${root}/${o.phoneNumberId}/media`, { method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(30000), headers: auth, body });
+      const id = r.ok ? ((await r.json()) as { id?: string }).id : null;
+      if (!id) throw new Error('UPLOAD_' + r.status);
+      return id;
+    },
+    ...(o.accountId ? { forms: {
+      async submit(f: FormDef) {
+        try {
+          const r = await (o.fetchImpl || fetch)(`${root}/${o.accountId}/message_templates`, { method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(o.timeoutMs || 15000), headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify(formRequest(f)) });
+          const j: any = await r.json().catch(() => null);
+          return r.ok && j?.id ? { ok: true } : { ok: false, error: `${r.status}: ${j?.error?.error_user_msg || j?.error?.message || 'no reason given'}`.slice(0, 200) };
+        } catch (e) { return { ok: false, error: e instanceof Error ? e.name : 'network' }; }
+      },
+      async list() {
+        const out: Array<{ name: string; status: string }> = [];
+        let next: string | null = `${root}/${o.accountId}/message_templates?fields=name,status&limit=100`;
+        for (let i = 0; next && i < 5; i++) {
+          const r = await (o.fetchImpl || fetch)(next, { cache: 'no-store', signal: AbortSignal.timeout(o.timeoutMs || 15000), headers: auth });
+          if (!r.ok) throw new Error('FORMS_' + r.status);
+          const j: any = await r.json();
+          for (const t of j.data || []) out.push({ name: String(t.name), status: String(t.status) });
+          next = typeof j.paging?.next === 'string' && j.paging.next.startsWith(root) ? j.paging.next : null;
+        }
+        return out;
+      },
+    } } : {}),
   };
 }

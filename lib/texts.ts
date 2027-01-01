@@ -6,7 +6,7 @@
  */
 import { FACTS, rs } from './facts.ts';
 
-export const VERSION = 'v2';
+export const VERSION = 'v3';
 export type Lang = 'roman' | 'en';
 export type Text = { roman: string; en: string };
 export type Spoken = Text & { ur: string };
@@ -189,8 +189,8 @@ export const FLOW = {
     en: "I haven't forgotten your question. I'll send the answer here as soon as I have it 💕",
   },
   welcome: {
-    roman: 'Khush aamdeed {name}! 💕 Main Posheri affiliates ki automatic assistant hoon. Yahan aap ko milega:\n• Har Monday ek post jis se seekhein, aur hafte ka ek kaam{call}\n• Aap ke code se order aaye to us ki khabar\n• Kisi bhi piece ka aap ka link: bas naam likh dein\n• Sawalon ke jawab. Jo mujhe na pata ho, team se pooch kar batati hoon\n\nMessages band karne hon to STOP likh dein.',
-    en: "Welcome {name}! 💕 I'm Posheri's automatic assistant for affiliates. Here you get:\n• Every Monday, one post to learn from and one task for the week{call}\n• News when an order comes in with your code\n• Your link for any piece: just send its name\n• Answers to your questions. If I don't know, I ask the team\n\nTo stop these messages, write STOP.",
+    roman: 'Khush aamdeed {name}! 💕 Main Posheri affiliates ki automatic assistant hoon. Yahan aap ko milega:\n• Pehle hafte roz ek chhota kaam\n• Har Monday ek post jis se seekhein, aur hafte ka ek kaam{call}\n• Aap ke code se order aaye to us ki khabar\n• Kisi bhi piece ka aap ka link: bas naam likh dein\n• Sawalon ke jawab. Jo mujhe na pata ho, team se pooch kar batati hoon\n\nMessages band karne hon to STOP likh dein.',
+    en: "Welcome {name}! 💕 I'm Posheri's automatic assistant for affiliates. Here you get:\n• One small task a day in your first week\n• Every Monday, one post to learn from and one task for the week{call}\n• News when an order comes in with your code\n• Your link for any piece: just send its name\n• Answers to your questions. If I don't know, I ask the team\n\nTo stop these messages, write STOP.",
   },
   welcome_call: { roman: '\n• Hafte mein ek dafa mujh se 5 minute ki call, jab aap ko waqt ho', en: '\n• A 5-minute call with me once a week, whenever it suits you' },
   ask_name: { roman: 'Aur main aap ko kis naam se bulaun?', en: 'And what name shall I call you?' },
@@ -374,10 +374,10 @@ export const ASK_LANG = 'Assalam o alaikum! Aap kis zaban mein baat karna chahen
 
 /** The invite for her Instagram chat, and the words already typed for her when she opens the link (her opt-in). */
 export const INVITE = {
-  roman: 'Salam {name}! 💕 Posheri affiliates ke liye ab WhatsApp assistant hai. Har Monday ek post jis se seekhein, order ki khabar, aap ke links aur sawalon ke jawab. Yeh link sirf aap ka hai, kholein aur Send dabayein: {link}',
-  en: 'Hi {name}! 💕 Posheri affiliates now have a WhatsApp assistant. Every Monday one post to learn from, news about your orders, your links and answers to your questions. This link is only yours. Open it and press Send: {link}',
+  roman: 'Salam {name}! 💕 January mein pehli sale par ' + rs(B.firstRs) + ' bonus hai, aur teen sales par ' + rs(B.thirdRs) + ' aur. Posheri Assistant ab WhatsApp par aap ke saath hai: roz ek chhota kaam, aap ke links, order ki khabar aur har sawal ka jawab. Yeh link sirf aap ka hai, kholein aur Send dabayein: {link}',
+  en: 'Hi {name}! 💕 In January your first sale earns a ' + rs(B.firstRs) + ' bonus, and three sales earn ' + rs(B.thirdRs) + ' more. The Posheri Assistant is now with you on WhatsApp: one small task a day, your links, order news and an answer to every question. This link is only yours. Open it and press Send: {link}',
 } satisfies Text;
-export const JOIN_WORDS = 'JOIN {key}: Yes, send me Posheri affiliate tips and order news here on WhatsApp.';
+export const JOIN_WORDS = 'JOIN {key}: Yes, send me Posheri affiliate tasks, tips and order news here on WhatsApp.';
 
 /**
  * Messages outside WhatsApp's 24-hour window need a form Meta has approved. {{1}} etc. are filled in; they may not hold line breaks.
@@ -386,14 +386,14 @@ export const JOIN_WORDS = 'JOIN {key}: Yes, send me Posheri affiliate tips and o
 export const TEMPLATES = {
   monday: {
     category: 'MARKETING',
-    roman: 'Salam {{1}}! Is hafte ki post {{2}} ki hai: {{3}}\n\nKya acha hai: {{4}}.\nYeh bhi shamil karein: {{5}}.\n\nAap ka hisaab: {{6}}.\nIs hafte ka kaam: {{7}}.\n\nKisi piece ka link chahiye to naam likh dein. Band karne ke liye STOP.',
-    en: 'Hi {{1}}! This week\'s post is by {{2}}: {{3}}\n\nWhat works: {{4}}.\nAdd this too: {{5}}.\n\nYour numbers: {{6}}.\nThis week\'s task: {{7}}.\n\nNeed the link for a piece? Send me its name. To stop, write STOP.',
+    roman: 'Salam {{1}}! Is hafte ki post {{2}} ki hai: {{3}}\n\nKya acha hai: {{4}}.\nYeh bhi shamil karein: {{5}}.\n\nAap ka hisaab: {{6}}.\n{{7}}\nIs hafte ka kaam: {{8}}.\n\nKisi piece ka link chahiye to naam likh dein. Band karne ke liye STOP.',
+    en: 'Hi {{1}}! This week\'s post is by {{2}}: {{3}}\n\nWhat works: {{4}}.\nAdd this too: {{5}}.\n\nYour numbers: {{6}}.\n{{7}}\nThis week\'s task: {{8}}.\n\nNeed the link for a piece? Send me its name. To stop, write STOP.',
   },
   /** The same message once the calls are on. */
   monday_call: {
     category: 'MARKETING',
-    roman: 'Salam {{1}}! Is hafte ki post {{2}} ki hai: {{3}}\n\nKya acha hai: {{4}}.\nYeh bhi shamil karein: {{5}}.\n\nAap ka hisaab: {{6}}.\nIs hafte ka kaam: {{7}}.\n\nIs hafte ki 5 minute ki call, jab aap ko waqt ho: {{8}}\n\nKisi piece ka link chahiye to naam likh dein. Band karne ke liye STOP.',
-    en: 'Hi {{1}}! This week\'s post is by {{2}}: {{3}}\n\nWhat works: {{4}}.\nAdd this too: {{5}}.\n\nYour numbers: {{6}}.\nThis week\'s task: {{7}}.\n\nOur 5-minute call this week, whenever it suits you: {{8}}\n\nNeed the link for a piece? Send me its name. To stop, write STOP.',
+    roman: 'Salam {{1}}! Is hafte ki post {{2}} ki hai: {{3}}\n\nKya acha hai: {{4}}.\nYeh bhi shamil karein: {{5}}.\n\nAap ka hisaab: {{6}}.\n{{7}}\nIs hafte ka kaam: {{8}}.\n\nIs hafte ki 5 minute ki call, jab aap ko waqt ho: {{9}}\n\nKisi piece ka link chahiye to naam likh dein. Band karne ke liye STOP.',
+    en: 'Hi {{1}}! This week\'s post is by {{2}}: {{3}}\n\nWhat works: {{4}}.\nAdd this too: {{5}}.\n\nYour numbers: {{6}}.\n{{7}}\nThis week\'s task: {{8}}.\n\nOur 5-minute call this week, whenever it suits you: {{9}}\n\nNeed the link for a piece? Send me its name. To stop, write STOP.',
   },
   call: {
     category: 'MARKETING',
@@ -420,8 +420,112 @@ export const TEMPLATES = {
     roman: 'Salam {{1}}! Aap ke sawal ka jawab: {{2}} . Aur kuch poochna ho to yahin likhein.',
     en: 'Hi {{1}}! The answer to your question: {{2}} . If there is anything else, just write here.',
   },
+  /** Her first week: one task each morning, with the buttons Ho gaya, Sun lein, Call karein. */
+  task1: {
+    category: 'MARKETING',
+    roman: 'Aaj ka kaam (1/7): apni Instagram bio mein apna code {{1}} likhein. Do minute ka kaam hai.',
+    en: "Today's task (1/7): put your code {{1}} in your Instagram bio. It takes two minutes.",
+  },
+  task2: {
+    category: 'MARKETING',
+    roman: 'Aaj ka kaam (2/7): das logon ke naam likhein jo aap ko jaante hain: cousin, dost, class fellow, ammi ki saheli.',
+    en: "Today's task (2/7): write down ten people who know you: a cousin, a friend, a classmate, your mother's friend.",
+  },
+  task3: {
+    category: 'MARKETING',
+    roman: 'Aaj ka kaam (3/7): pehle paanch naamon ko alag alag voice note bhejein: "Yeh dekho, maine Posheri ka suit pehna hai. Pasand hai to size batao, main link bhejti hoon."',
+    en: 'Today\'s task (3/7): send the first five names a voice note each: "Look, I\'m wearing this Posheri suit. If you like it, tell me your size and I\'ll send the link."',
+  },
+  task4: {
+    category: 'MARKETING',
+    roman: 'Aaj ka kaam (4/7): baqi paanch ko voice note bhejein, aur jis ne jawab diya usay apna link bhejein.',
+    en: "Today's task (4/7): send the other five their voice note, and send your link to everyone who replied.",
+  },
+  task5: {
+    category: 'MARKETING',
+    roman: 'Aaj ka kaam (5/7): piece pehan kar video banayein. Apna qad aur size batayein, phir baithein, chalein aur ghoomein.',
+    en: "Today's task (5/7): film yourself wearing the piece. Say your height and size, then sit, walk and turn.",
+  },
+  task6: {
+    category: 'MARKETING',
+    roman: 'Aaj ka kaam (6/7): video post karein. Caption ke aakhir mein likhein: Comment LINK. Yeh bhi batayein ke piece gift hai aur aap ko commission milta hai.',
+    en: "Today's task (6/7): post the video. End the caption with: Comment LINK. Say that the piece was a gift and that you earn commission.",
+  },
+  task7: {
+    category: 'MARKETING',
+    roman: 'Aaj ka kaam (7/7): jis jis ne comment ya tareef ki, har ek ko apna link DM karein. Phir Story par apna link lagayein.',
+    en: "Today's task (7/7): DM your link to everyone who commented or praised it. Then put your link in your Story.",
+  },
+  /** The same evening, if she has not answered. {{2}} is the task itself. */
+  evening: {
+    category: 'MARKETING',
+    roman: 'Salam {{1}}! Aaj ka kaam abhi baqi hai: {{2}} Koi mushkil ho to yahin likh dein, main madad karti hoon.',
+    en: "Hi {{1}}! Today's task is still open: {{2}} If anything is in the way, write here and I'll help.",
+  },
+  /** After two silent days, with the buttons Waqt nahi mila, Samajh nahi aaya, Parcel ya size. */
+  silent: {
+    category: 'MARKETING',
+    roman: 'Salam {{1}}! Do din se aap ki khabar nahi. Kya rukawat hai?',
+    en: "Hi {{1}}! I haven't heard from you in two days. What's in the way?",
+  },
+  /** She posted. */
+  posted: {
+    category: 'MARKETING',
+    roman: 'Aap ki post dekh li {{1}}, shabash! Ab agla qadam: jis jis ne comment ya tareef ki, har ek ko ek ghantay ke andar apna link DM karein. Link: {{2}} . Koi sawal ho to yahin likhein.',
+    en: 'I saw your post, {{1}}. Well done! Next step: within the hour, DM your link to everyone who commented or praised it. Link: {{2}} . Any question, just write here.',
+  },
 } satisfies Record<string, Text & { category: 'MARKETING' | 'UTILITY' }>;
 export type TemplateId = keyof typeof TEMPLATES;
+/** The buttons under a task and under the question after two silent days. WhatsApp allows 20 letters. */
+export const BTN = {
+  done: { roman: 'Ho gaya', en: 'Done' }, hear: { roman: 'Sun lein', en: 'Listen' }, call: { roman: 'Call karein', en: 'Call' },
+  time: { roman: 'Waqt nahi mila', en: 'No time' }, unclear: { roman: 'Samajh nahi aaya', en: 'Not clear' }, parcel: { roman: 'Parcel ya size', en: 'Parcel or size' },
+} satisfies Record<string, Text>;
+/** Which forms carry which buttons. */
+export const FORM_BUTTONS: Partial<Record<TemplateId, Array<keyof typeof BTN>>> = {
+  task1: ['done', 'hear', 'call'], task2: ['done', 'hear', 'call'], task3: ['done', 'hear', 'call'], task4: ['done', 'hear', 'call'],
+  task5: ['done', 'hear', 'call'], task6: ['done', 'hear', 'call'], task7: ['done', 'hear', 'call'], silent: ['time', 'unclear', 'parcel'],
+};
+/** What Meta is shown in place of the blanks when a form is sent for approval. */
+export const FORM_EXAMPLES: Record<TemplateId, string[]> = {
+  monday: ['Maham', '@sana.styles', 'https://www.instagram.com/reel/DhVFQ0eB7We/', 'apna qad aur size bataya', 'caption ke aakhir mein "Comment LINK" likhein', 'pehli sale abhi baqi hai', 'Is hafte ka scoreboard: abhi tak kisi ki sale nahi hui.', 'apni bio mein apna code likhein'],
+  monday_call: ['Maham', '@sana.styles', 'https://www.instagram.com/reel/DhVFQ0eB7We/', 'apna qad aur size bataya', 'caption ke aakhir mein "Comment LINK" likhein', 'pehli sale abhi baqi hai', 'Is hafte ka scoreboard: abhi tak kisi ki sale nahi hui.', 'apni bio mein apna code likhein', 'https://coach.posheri.com/call/abc123'],
+  call: ['Maham', 'https://coach.posheri.com/call/abc123'],
+  parcel: ['Maham', 'Olive Bloom Kurta', 'https://posheri.com/discount/MAHAM10'],
+  order_new: ['Maham', '#1042', 'Rs 527'], order_delivered: ['Maham', '#1042', 'Rs 527'],
+  answer: ['Maham', 'Delivery poore Pakistan mein Rs 350 hai.'],
+  task1: ['MAHAM10'], task2: [], task3: [], task4: [], task5: [], task6: [], task7: [],
+  evening: ['Maham', 'apni Instagram bio mein apna code MAHAM10 likhein. Do minute ka kaam hai.'], silent: ['Maham'],
+  posted: ['Maham', 'https://posheri.com/discount/MAHAM10'],
+};
+/** The note Mirza gets when something waits for him and his 24 hours are over. */
+export const OWNER_FORM = 'Affiliate coach: {{1}}. Reply OK to see it.';
+
+/** The seven tasks as the voice says them on the button Sun lein: no number, and her code is not read out. */
+export const WEEK_VOICE: Array<{ ur: string; en: string }> = [
+  { ur: 'آج کا کام: اپنی انسٹاگرام بائیو میں اپنا کوڈ لکھیں۔ دو منٹ کا کام ہے۔', en: "Today's task: put your code in your Instagram bio. It takes two minutes." },
+  { ur: 'آج کا کام: دس لوگوں کے نام لکھیں جو آپ کو جانتے ہیں: کزن، دوست، کلاس فیلو، امی کی سہیلی۔', en: "Today's task: write down ten people who know you: a cousin, a friend, a classmate, your mother's friend." },
+  { ur: 'آج کا کام: پہلے پانچ ناموں کو الگ الگ وائس نوٹ بھیجیں۔ کہیں: یہ دیکھو، میں نے پَوشَری کا سوٹ پہنا ہے۔ پسند ہے تو سائز بتاؤ، میں لنک بھیجتی ہوں۔', en: "Today's task: send the first five names a voice note each. Say: Look, I'm wearing this Posheri suit. If you like it, tell me your size and I'll send the link." },
+  { ur: 'آج کا کام: باقی پانچ کو وائس نوٹ بھیجیں، اور جس نے جواب دیا اسے اپنا لنک بھیجیں۔', en: "Today's task: send the other five their voice note, and send your link to everyone who replied." },
+  { ur: 'آج کا کام: پیس پہن کر ویڈیو بنائیں۔ اپنا قد اور سائز بتائیں، پھر بیٹھیں، چلیں اور گھومیں۔', en: "Today's task: film yourself wearing the piece. Say your height and size, then sit, walk and turn." },
+  { ur: 'آج کا کام: ویڈیو پوسٹ کریں۔ کیپشن کے آخر میں لکھیں: کمنٹ لنک۔ یہ بھی بتائیں کہ پیس گفٹ ہے اور آپ کو کمیشن ملتا ہے۔', en: "Today's task: post the video. End the caption with: Comment LINK. Say that the piece was a gift and that you earn commission." },
+  { ur: 'آج کا کام: جس جس نے کمنٹ یا تعریف کی، ہر ایک کو اپنا لنک ڈی ایم کریں۔ پھر اسٹوری پر اپنا لنک لگائیں۔', en: "Today's task: DM your link to everyone who commented or praised it. Then put your link in your Story." },
+];
+
+/** What she reads after a button in her first week. */
+export const WEEK = {
+  task_done: { roman: 'Shabash {name}! Kal subah agla kaam bhejti hoon.', en: "Well done {name}! I'll send the next task tomorrow morning." },
+  week_done: { roman: 'Shabash {name}! Pehla hafta mukammal. Ab har Monday ek post aur hafte ka ek kaam aaye ga. Jab chahein yahin likhein.', en: 'Well done {name}! Your first week is complete. From now on you get one post and one task every Monday. Write here whenever you like.' },
+  why_time: { roman: 'Koi baat nahi. Jab do minute milein, bas yeh ek kaam kar lein: {task}', en: 'No problem. When you have two minutes, just do this one thing: {task}' },
+  why_unclear: { roman: 'Main samjha deti hoon. "Sun lein" dabayein to bol kar batati hoon, ya "Call karein" dabayein to 5 minute baat kar lete hain.', en: 'Let me explain. Press "Listen" and I\'ll say it out loud, or press "Call" and we talk for 5 minutes.' },
+} satisfies Record<string, Text>;
+/** The Monday scoreboard: numbers only, never another woman's name. */
+export const SCORE = {
+  none: { roman: 'Is hafte ka scoreboard: abhi tak kisi ki sale nahi hui. Jo pehli sale laye gi, wohi sab se aage hogi.', en: "This week's scoreboard: nobody has a sale yet. Whoever brings the first one takes the lead." },
+  some: { roman: 'Is hafte ka scoreboard: aap {rank} number par hain, {n} affiliates mein. Sab se aage wali ki {top} sales hain, aap ki {mine}.', en: "This week's scoreboard: you are number {rank} of {n} affiliates. The leader has {top} sales, you have {mine}." },
+  gap: { roman: rs(B.firstRs) + ' bonus se aap 1 sale door hain.', en: 'You are 1 sale away from the ' + rs(B.firstRs) + ' bonus.' },
+} satisfies Record<string, Text>;
+
 /** A form may not have an empty place: this stands where we do not know her name ("Salam ji!"). */
 export const NO_NAME: Text = { roman: 'ji', en: 'dear' };
 

@@ -28,6 +28,18 @@ export function transcriber(o: { apiKey: string; model?: string; fetchImpl?: Fet
   };
 }
 
+/** One approved sentence, read in the chosen voice: the sound file for a voice note. */
+export function speaker(o: { apiKey: string; voiceId: string; model?: string; fetchImpl?: Fetch }) {
+  return async (text: string, lang: 'roman' | 'en'): Promise<Blob> => {
+    const r = await (o.fetchImpl || fetch)(`${API}/text-to-speech/${encodeURIComponent(o.voiceId)}?output_format=mp3_44100_128`, {
+      method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(40000), headers: { 'xi-api-key': o.apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, model_id: o.model || 'eleven_v4', language_code: lang === 'en' ? 'en' : 'ur' }),
+    });
+    if (!r.ok) throw new Error('SPEAK_' + r.status);
+    return r.blob();
+  };
+}
+
 /** The settings of the voice agent, as they are sent to ElevenLabs. scripts/voice-agent.mjs prints them. */
 export function voiceAgent(o: { brainUrl: string; secretId: string; voiceId: string; pieces: string[]; lang: 'roman' | 'en' }) {
   const say = (id: keyof typeof CALL) => part(id, CALL[id], o.lang).say;

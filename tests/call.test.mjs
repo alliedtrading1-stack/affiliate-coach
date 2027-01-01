@@ -70,7 +70,7 @@ test('she goes on speaking: the last version counts, and Mirza gets one question
 test('what no answer covers goes to Mirza; his own words reach her on WhatsApp, also a day later', async () => {
   const w = await monday(); w.senses['کیا ایک اور سوٹ مل سکتا ہے'] = { ask: true, urgent: false }; const c = await w.call(1, w.link(1)); await talk(c, 'جی', 'جی', 'جی', 'کیا ایک اور سوٹ مل سکتا ہے', 'نہیں');
   const n = w.to(OWNER).filter((s) => /Question from @woman1/.test(s.p.body)).at(-1); assert.match(n.p.body, /\(on the call\) کیا ایک اور سوٹ مل سکتا ہے/); w.hours(26); await w.write(OWNER, 'Nahi, filhal ek hi.', { replyTo: n.waId });
-  assert.equal(w.text(w.last(w.phone(1))), '[coach_answer_roman_v2] Womanb | Nahi, filhal ek hi.');
+  assert.equal(w.text(w.last(w.phone(1))), '[coach_answer_roman_v3] Womanb | Nahi, filhal ek hi.');
 });
 test('a link asked for by voice arrives in her chat; an unknown name is not guessed; the email address is written, not only said', async () => {
   const w = await monday(); w.senses['رنکاری بز کا لنک'] = { piece: 'Rinkari Buzz' }; w.senses['وہ نیلا والا'] = { piece: 'nila wala' }; w.senses['واپسی'] = { answers: ['returns'] }; const c = await w.call(1, w.link(1)); await talk(c, 'جی', 'جی', 'جی');
@@ -126,7 +126,7 @@ test('evening summary at eight, once and only on days with calls; Thursday he de
   await day(13); assert.equal(all(/^Calls today/).length, 1); assert.match(all(/^Calls today/)[0].p.body, /^Calls today: 1\.\n• @woman1, 1 min: ten names written: no; task: no; 1 question for you\n\nThis week 1 of 4 women have talked\./); assert.equal((all(/^Calls today/)[0].at.getUTCHours() + 5) % 24, 20);
   await day(24); assert.equal(all(/^Calls today/).length, 1, 'no calls, no summary'); await day(48); const n = all(/have not opened this week's call/); assert.equal(n.length, 1); assert.match(n[0].p.body, /^3 women have not opened this week's call yet: @woman2, @woman3, @woman4\./); assert.equal(n[0].at.getUTCDay(), 4);
   const before = w.sent.length; const w2 = w.to(w.phone(3)).length; w.hours((24 + 12 - ((w.clock.getUTCHours() + 5) % 24)) % 24); await w.write(OWNER, 'Remind them', { button: n[0].p.buttons[0].id }); assert.match(w.last(OWNER).p.body, /Reminder sent to 3 women|That week is over/); await w.write(OWNER, 'Remind them', { button: n[0].p.buttons[0].id });
-  assert.equal(w.to(w.phone(3)).length, w2 + 1); assert.match(w.text(w.last(w.phone(3))), /^\[coach_call_roman_v2\] Womand \| https:\/\/coach\.example\/call\//); assert.equal(w.to(w.phone(1)).filter((s) => /call_roman/.test(w.text(s))).length, 0, 'the one who talked is left alone'); assert.ok(w.sent.length > before);
+  assert.equal(w.to(w.phone(3)).length, w2 + 1); assert.match(w.text(w.last(w.phone(3))), /^\[coach_call_roman_v3\] Womand \| https:\/\/coach\.example\/call\//); assert.equal(w.to(w.phone(1)).filter((s) => /call_roman/.test(w.text(s))).length, 0, 'the one who talked is left alone'); assert.ok(w.sent.length > before);
 });
 test('before the voice is approved there are no calls at all', async () => {
   const w = await monday({ calls: false }); assert.throws(() => w.link(1), TypeError, 'no link in the Monday message'); assert.match(w.text(w.last(w.phone(1))), /Is hafte ka kaam/); const v = await world({ women: 1 }); await v.join(1); await v.wakeOwner(); await v.write(OWNER, 'CALLS'); assert.match(v.last(OWNER).p.body, /not switched on yet/); assert.equal(await C.offerCall(v.d, { id: 1 }), null);

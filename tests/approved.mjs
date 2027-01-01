@@ -26,4 +26,6 @@ export function spokenAs(ids, lang, names) {
 }
 /** The pattern of one written text. */
 export const written = (t) => new RegExp('^' + esc(t).replace(/ \\\{name\\\}/g, '(?: [^!]+)?').replace(/\\\{call\\\}/g, '[\\s\\S]*?').replace(/\\\{\\\{\d+\\\}\\\}|\\\{\w+\\\}/g, '[\\s\\S]+?') + '$');
-export const allWritten = [...Object.values(T.ANSWERS), ...Object.values(T.FLOW), ...Object.values(T.TEMPLATES)].flatMap((t) => [written(t.roman), written(t.en)]).concat(written(T.ASK_LANG));
+export const allWritten = [...Object.values(T.ANSWERS), ...Object.values(T.FLOW), ...Object.values(T.TEMPLATES), ...Object.values(T.WEEK)].flatMap((t) => [written(t.roman), written(t.en)]).concat(written(T.ASK_LANG));
+/** The seven tasks as the voice says them: exactly these, nothing filled in. */
+export const allVoiced = new Set(T.WEEK_VOICE.flatMap((t) => [t.ur, t.en]));
