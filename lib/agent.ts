@@ -6,7 +6,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import { FACTS, bonusRunning, bonusSales, callName, numbers, pkDate, pkHour, rs, type Order } from './facts.ts';
-import { ADD, ANSWERS, ASK_LANG, BTN, FLOW, FORM_BUTTONS, FORM_EXAMPLES, GOOD, HER_NUMBERS, INVITE, JOIN_WORDS, NO_NAME, OWNER_FORM, SCORE, TASKS, TEMPLATES, UNKNOWN_SENDER, VERSION, WEEK, WEEK_VOICE, fill, fillNamed, oneLine, renderTemplate, type AnswerId, type Lang, type TemplateId, type Text } from './texts.ts';
+import { ADD, ANSWERS, ASK_LANG, BTN, FLOW, FORM_BUTTONS, FORM_EXAMPLES, formLang, GOOD, HER_NUMBERS, INVITE, JOIN_WORDS, NO_NAME, OWNER_FORM, SCORE, TASKS, TEMPLATES, UNKNOWN_SENDER, VERSION, WEEK, WEEK_VOICE, fill, fillNamed, oneLine, renderTemplate, type AnswerId, type Lang, type TemplateId, type Text } from './texts.ts';
 import { herLink, linkMessage, findProducts, shortName, type Product } from './products.ts';
 import { cleanPick, hideNumbers, type Pick, type Picker, type Suggester, type Turn } from './picker.ts';
 import type { Button, FormDef, IdChange, Incoming, Payload, Person, StatusUpdate, WhatsApp } from './whatsapp.ts';
@@ -84,7 +84,7 @@ export async function reply(d: Deps, m: Member, body: string, o: ToHer): Promise
 export async function start(d: Deps, m: Member, id: TemplateId, params: string[], o: ToHer): Promise<Outcome> {
   if (m.status !== 'joined' || !d.approved || (await paused(d))) return 'blocked';
   const lang = m.lang || 'roman', p = params.map(oneLine), body = renderTemplate(id, lang, p);
-  const payload: Payload = open(m.last_in_at, d.now()) ? { kind: 'text', body, buttons: o.buttons } : { kind: 'template', name: formName_(id, lang), language: 'en', params: p, quick: o.buttons?.map((b) => b.id) };
+  const payload: Payload = open(m.last_in_at, d.now()) ? { kind: 'text', body, buttons: o.buttons } : { kind: 'template', name: formName_(id, lang), language: formLang(lang), params: p, quick: o.buttons?.map((b) => b.id) };
   return deliver(d, person(m), { member: m.id, who: 'member', kind: o.kind, body, source: o.source || 'texts ' + VERSION, dedupe: o.dedupe }, payload);
 }
 /** The name of a form at Meta. */
@@ -354,7 +354,7 @@ async function answerQuestion(d: Deps, id: number, words: string, by: string): P
   else if (open(m.last_in_at, d.now())) r = await deliver(d, person(m), { member: m.id, who: 'member', kind: o.kind, body: words, source: by, dedupe: o.dedupe }, { kind: 'text', body: words });
   else {
     const p = [formName(m), oneLine(words).slice(0, 800)];
-    r = await deliver(d, person(m), { member: m.id, who: 'member', kind: o.kind, body: renderTemplate('answer', lang, p), source: by, dedupe: o.dedupe }, { kind: 'template', name: `coach_answer_${lang}_${VERSION}`, language: 'en', params: p });
+    r = await deliver(d, person(m), { member: m.id, who: 'member', kind: o.kind, body: renderTemplate('answer', lang, p), source: by, dedupe: o.dedupe }, { kind: 'template', name: `coach_answer_${lang}_${VERSION}`, language: formLang(lang), params: p });
   }
   if (r === 'sent') return `Sent to @${m.username}:\n"${words.slice(0, 700)}"`;
   if (r === 'unclear') return `WhatsApp did not confirm the message to @${m.username}. It may or may not have arrived. I will not send it again by myself.`;
@@ -717,7 +717,7 @@ async function tasksText(d: Deps): Promise<string> {
 export function formDefs(): FormDef[] {
   const out: FormDef[] = [{ name: `coach_owner_${VERSION}`, language: 'en', category: 'UTILITY', body: OWNER_FORM, examples: ['something is waiting for you'], buttons: [] }];
   for (const id of Object.keys(TEMPLATES) as TemplateId[]) for (const lang of ['roman', 'en'] as Lang[]) {
-    out.push({ name: formName_(id, lang), language: 'en', category: TEMPLATES[id].category, body: TEMPLATES[id][lang], examples: FORM_EXAMPLES[id], buttons: (FORM_BUTTONS[id] || []).map((k) => BTN[k][lang]) });
+    out.push({ name: formName_(id, lang), language: formLang(lang), category: TEMPLATES[id].category, body: TEMPLATES[id][lang], examples: FORM_EXAMPLES[id].map((e) => (typeof e === 'string' ? e : e[lang])), buttons: (FORM_BUTTONS[id] || []).map((k) => BTN[k][lang]) });
   }
   return out;
 }

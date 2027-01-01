@@ -46,7 +46,7 @@ test('outside her 24 hours a task goes as the approved form, and its buttons com
   const w = await start(); await w.join(1); await w.write(w.phone(1), 'Ho gaya', { button: 't:done:1' });
   await w.d.q(`update affiliate_coach.members set last_in_at = last_in_at - interval '3 hours'`); // she last wrote a little earlier, so that tomorrow at ten her 24 hours are over
   await ticks(w, 23);
-  const p = w.last(w.phone(1)).p; assert.deepEqual(p, { kind: 'template', name: 'coach_task2_roman_v3', language: 'en', params: [], quick: ['t:done:2', 't:hear:2', 't:call'] });
+  const p = w.last(w.phone(1)).p; assert.deepEqual(p, { kind: 'template', name: 'coach_task2_roman_v3', language: 'ur', params: [], quick: ['t:done:2', 't:hear:2', 't:call'] });
   const req = buildRequest({ phone: '92300', userId: null }, p); assert.deepEqual(req.template.components, [0, 1, 2].map((i) => ({ type: 'button', sub_type: 'quick_reply', index: String(i), parameters: [{ type: 'payload', payload: p.quick[i] }] })));
   assert.deepEqual(buildRequest({ phone: '92300', userId: null }, { kind: 'template', name: 'coach_task1_en_v3', language: 'en', params: ['SANA10'], quick: ['a'] }).template.components[0], { type: 'body', parameters: [{ type: 'text', text: 'SANA10' }] });
   assert.deepEqual(buildRequest({ phone: '92300', userId: null }, { kind: 'audio', mediaId: 'm1', body: 'x' }), { messaging_product: 'whatsapp', recipient_type: 'individual', to: '92300', type: 'audio', audio: { id: 'm1' } });
@@ -155,6 +155,7 @@ test('FORMS: every form of this version goes to Meta once, with its buttons and 
   }
   assert.deepEqual(formRequest(all.find((f) => f.name === 'coach_silent_roman_v3')).components[1], { type: 'BUTTONS', buttons: ['Waqt nahi mila', 'Samajh nahi aaya', 'Parcel ya size'].map((text) => ({ type: 'QUICK_REPLY', text })) });
   assert.deepEqual(all.find((f) => f.name === 'coach_task4_en_v3').buttons, ['Done', 'Listen', 'Call']);
+  for (const f of all) { const en = /_en_v3$/.test(f.name) || f.name === 'coach_owner_v3'; assert.equal(f.language, en ? 'en' : 'ur', f.name + ': filed under the language it is written in'); if (en) assert.ok(!/\b(aap|hai|likhein|kaam|hafte|nahi)\b/i.test(f.examples.join(' ')), f.name + ': an English form with a Roman Urdu example'); }
   w.forms[3].status = 'APPROVED'; w.forms[4].status = 'REJECTED'; await w.write(OWNER, 'FORMS');
   assert.equal(w.forms.length, all.length, 'nothing is sent twice'); assert.match(w.last(OWNER).p.body, /Approved 1, in review \d+, rejected 1\.\nRejected: /); assert.ok(!/Sent to Meta just now/.test(w.last(OWNER).p.body));
   const x = await start(); x.formsRefuse = /task3/; await x.write(OWNER, 'FORMS'); assert.match(x.last(OWNER).p.body, /Meta did not take: coach_task3_roman_v3: 400: refused/);

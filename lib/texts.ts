@@ -487,15 +487,28 @@ export const FORM_BUTTONS: Partial<Record<TemplateId, Array<keyof typeof BTN>>> 
   task5: ['done', 'hear', 'call'], task6: ['done', 'hear', 'call'], task7: ['done', 'hear', 'call'], silent: ['time', 'unclear', 'parcel'],
 };
 /** What Meta is shown in place of the blanks when a form is sent for approval. */
-export const FORM_EXAMPLES: Record<TemplateId, string[]> = {
-  monday: ['Maham', '@sana.styles', 'https://www.instagram.com/reel/DhVFQ0eB7We/', 'apna qad aur size bataya', 'caption ke aakhir mein "Comment LINK" likhein', 'pehli sale abhi baqi hai', 'Is hafte ka scoreboard: abhi tak kisi ki sale nahi hui.', 'apni bio mein apna code likhein'],
-  monday_call: ['Maham', '@sana.styles', 'https://www.instagram.com/reel/DhVFQ0eB7We/', 'apna qad aur size bataya', 'caption ke aakhir mein "Comment LINK" likhein', 'pehli sale abhi baqi hai', 'Is hafte ka scoreboard: abhi tak kisi ki sale nahi hui.', 'apni bio mein apna code likhein', 'https://coach.posheri.com/call/abc123'],
+/** Meta reads each form in the language it is filed under: Roman Urdu as Urdu, English as English. Filed under the wrong one, a form is refused. */
+export const formLang = (lang: 'roman' | 'en') => (lang === 'en' ? 'en' : 'ur');
+type Ex = string | { roman: string; en: string };
+const EX = {
+  good: { roman: 'apna qad aur size bataya', en: 'she said her height and size' },
+  add: { roman: 'caption ke aakhir mein "Comment LINK" likhein', en: 'end the caption with "Comment LINK"' },
+  nums: { roman: 'pehli sale abhi baqi hai', en: 'your first sale is still to come' },
+  score: { roman: 'Is hafte ka scoreboard: abhi tak kisi ki sale nahi hui.', en: "This week's scoreboard: nobody has a sale yet." },
+  task: { roman: 'apni bio mein apna code likhein', en: 'put your code in your bio' },
+  answer: { roman: 'Delivery poore Pakistan mein Rs 350 hai.', en: 'Delivery is Rs 350 anywhere in Pakistan.' },
+  today: { roman: 'apni Instagram bio mein apna code MAHAM10 likhein. Do minute ka kaam hai.', en: 'put your code MAHAM10 in your Instagram bio. It takes two minutes.' },
+};
+/** A made-up example for every blank, as Meta asks; only Meta's reviewer sees these. */
+export const FORM_EXAMPLES: Record<TemplateId, Ex[]> = {
+  monday: ['Maham', '@sana.styles', 'https://www.instagram.com/reel/DhVFQ0eB7We/', EX.good, EX.add, EX.nums, EX.score, EX.task],
+  monday_call: ['Maham', '@sana.styles', 'https://www.instagram.com/reel/DhVFQ0eB7We/', EX.good, EX.add, EX.nums, EX.score, EX.task, 'https://coach.posheri.com/call/abc123'],
   call: ['Maham', 'https://coach.posheri.com/call/abc123'],
   parcel: ['Maham', 'Olive Bloom Kurta', 'https://posheri.com/discount/MAHAM10'],
   order_new: ['Maham', '#1042', 'Rs 527'], order_delivered: ['Maham', '#1042', 'Rs 527'],
-  answer: ['Maham', 'Delivery poore Pakistan mein Rs 350 hai.'],
+  answer: ['Maham', EX.answer],
   task1: ['MAHAM10'], task2: [], task3: [], task4: [], task5: [], task6: [], task7: [],
-  evening: ['Maham', 'apni Instagram bio mein apna code MAHAM10 likhein. Do minute ka kaam hai.'], silent: ['Maham'],
+  evening: ['Maham', EX.today], silent: ['Maham'],
   posted: ['Maham', 'https://posheri.com/discount/MAHAM10'],
 };
 /** The note Mirza gets when something waits for him and his 24 hours are over. */
