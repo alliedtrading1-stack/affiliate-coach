@@ -24,7 +24,7 @@ test('the day she joins: the welcome names the daily tasks, and the first task f
 
 test('the same evening one reminder, not before seven, not when she has done it or has written, and never twice', async () => {
   const w = await start(); await w.join(1); await w.join(2); await w.join(3, 'en');
-  await w.write(w.phone(2), 'Ho gaya', { button: 't:done:1' }); assert.equal(w.last(w.phone(2)).p.body, 'Shabash Womanc! Kal subah agla kaam bhejti hoon.');
+  await w.write(w.phone(2), 'Ho gaya', { button: 't:done:1' }); assert.equal(w.last(w.phone(2)).p.body, 'Zabardast Womanc! Kal subah agla kaam bhejti hoon.');
   w.picks['shukriya'] = { smalltalk: true }; await w.write(w.phone(3), 'shukriya');
   await ticks(w, 7); assert.ok(!(await kinds(w, 1)).includes('evening'), 'six in the evening is too early');
   await ticks(w, 1);
@@ -35,7 +35,7 @@ test('the same evening one reminder, not before seven, not when she has done it 
 
 test('a new task each morning at ten, one a day; "ho gaya" written out counts as the button', async () => {
   const w = await start(); await w.join(1);
-  await w.write(w.phone(1), 'ho gaya'); assert.match(w.last(w.phone(1)).p.body, /^Shabash/); assert.equal((await member(w, 1)).task_done, 1);
+  await w.write(w.phone(1), 'ho gaya'); assert.match(w.last(w.phone(1)).p.body, /^Zabardast/); assert.equal((await member(w, 1)).task_done, 1);
   await ticks(w, 22); assert.equal((await member(w, 1)).week_day, 1, 'nine in the morning: not yet');
   await ticks(w, 1); assert.equal(w.last(w.phone(1)).p.body, T.TEMPLATES.task2.roman); assert.equal((await member(w, 1)).week_day, 2);
   await ticks(w, 10); assert.equal((await kinds(w, 1)).filter((k) => k === 'task').length, 2, 'one a day');
@@ -85,7 +85,7 @@ test('tasks five to seven wait for her parcel; a woman who has already posted go
   assert.equal(w.last(w.phone(2)).p.body, T.TEMPLATES.task7.roman);
   await w.parcel(1, 'Woman1'); await ticks(w, 1); assert.equal((await member(w, 1)).week_day, 5, 'the piece is there: the video, the same morning'); await ticks(w, 6); assert.equal((await member(w, 1)).week_day, 5);
   await w.write(w.phone(2), 'Ho gaya', { button: 't:done:7' });
-  assert.equal(w.last(w.phone(2)).p.body, 'Shabash Womanc! Pehla hafta mukammal. Ab har Monday ek post aur hafte ka ek kaam aaye ga. Jab chahein yahin likhein.');
+  assert.equal(w.last(w.phone(2)).p.body, 'Bohat khoob Womanc! Pehla hafta mukammal. Ab har Monday ek post aur hafte ka ek kaam aaye ga. Jab chahein yahin likhein.');
   await ticks(w, 24); assert.equal((await member(w, 2)).mode, 'monday');
 });
 
@@ -115,7 +115,7 @@ test('Call karein: her call link when the calls are on, a question for Mirza whe
 test('she posts: praise and the next step once, with her own link', async () => {
   const w = await start(); await w.join(1); await w.post('NEW', 'woman1', 'love it', 0); await ticks(w, 1); await ticks(w, 1);
   const p = w.to(w.phone(1)).filter((s) => /post dekh li/.test(s.p.body || ''));
-  assert.equal(p.length, 1); assert.equal(p[0].p.body, 'Aap ki post dekh li Womanb, shabash! Ab agla qadam: jis jis ne comment ya tareef ki, har ek ko ek ghantay ke andar apna link DM karein. Link: https://posheri.com/discount/WOMAN110 . Koi sawal ho to yahin likhein.');
+  assert.equal(p.length, 1); assert.equal(p[0].p.body, 'Aap ki post dekh li Womanb, zabardast! Ab agla qadam: jis jis ne comment ya tareef ki, har ek ko ek ghantay ke andar apna link DM karein. Link: https://posheri.com/discount/WOMAN110 . Koi sawal ho to yahin likhein.');
 });
 
 test('the Monday scoreboard: her rank and the leader in numbers, the first bonus while it is open, and never a name', async () => {

@@ -301,7 +301,7 @@ export const CALL = {
   post_is_yours: { roman: 'Mubarak ho, is hafte ki post aap ki hai!', en: "Congratulations, this week's post is yours!", ur: 'مبارک ہو، اس ہفتے کی پوسٹ آپ کی ہے!' },
   task: { roman: 'Is hafte ka kaam: {task}. Kar lein gi?', en: "This week's task: {task}. Will you do it?", ur: 'اس ہفتے کا کام: {task}۔ کر لیں گی؟' },
   task_written: { roman: 'Is hafte ka kaam aap ke WhatsApp par likha hai. Kar lein gi?', en: "This week's task is written on your WhatsApp. Will you do it?", ur: 'اس ہفتے کا کام آپ کے واٹس ایپ پر لکھا ہے۔ کر لیں گی؟' },
-  task_yes: { roman: 'Shabash!', en: 'Well done!', ur: 'شاباش!' },
+  task_yes: { roman: 'Zabardast!', en: 'Well done!', ur: 'زبردست!' },
   task_no: { roman: 'Koi baat nahi, jitna ho sake utna karein.', en: 'No problem, do as much as you can.', ur: 'کوئی بات نہیں، جتنا ہو سکے اتنا کریں۔' },
   /** Only once the lawyers have looked (DRAW_APPROVED), and never on a call that runs over WhatsApp itself. */
   draw_told: {
@@ -471,7 +471,7 @@ export const TEMPLATES = {
   /** She posted. */
   posted: {
     category: 'MARKETING',
-    roman: 'Aap ki post dekh li {{1}}, shabash! Ab agla qadam: jis jis ne comment ya tareef ki, har ek ko ek ghantay ke andar apna link DM karein. Link: {{2}} . Koi sawal ho to yahin likhein.',
+    roman: 'Aap ki post dekh li {{1}}, zabardast! Ab agla qadam: jis jis ne comment ya tareef ki, har ek ko ek ghantay ke andar apna link DM karein. Link: {{2}} . Koi sawal ho to yahin likhein.',
     en: 'I saw your post, {{1}}. Well done! Next step: within the hour, DM your link to everyone who commented or praised it. Link: {{2}} . Any question, just write here.',
   },
 } satisfies Record<string, Text & { category: 'MARKETING' | 'UTILITY' }>;
@@ -527,8 +527,8 @@ export const WEEK_VOICE: Array<{ ur: string; en: string }> = [
 
 /** What she reads after a button in her first week. */
 export const WEEK = {
-  task_done: { roman: 'Shabash {name}! Kal subah agla kaam bhejti hoon.', en: "Well done {name}! I'll send the next task tomorrow morning." },
-  week_done: { roman: 'Shabash {name}! Pehla hafta mukammal. Ab har Monday ek post aur hafte ka ek kaam aaye ga. Jab chahein yahin likhein.', en: 'Well done {name}! Your first week is complete. From now on you get one post and one task every Monday. Write here whenever you like.' },
+  task_done: { roman: 'Zabardast {name}! Kal subah agla kaam bhejti hoon.', en: "Well done {name}! I'll send the next task tomorrow morning." },
+  week_done: { roman: 'Bohat khoob {name}! Pehla hafta mukammal. Ab har Monday ek post aur hafte ka ek kaam aaye ga. Jab chahein yahin likhein.', en: 'Well done {name}! Your first week is complete. From now on you get one post and one task every Monday. Write here whenever you like.' },
   why_time: { roman: 'Koi baat nahi. Jab do minute milein, bas yeh ek kaam kar lein: {task}', en: 'No problem. When you have two minutes, just do this one thing: {task}' },
   why_unclear: { roman: 'Main samjha deti hoon. "Sun lein" dabayein to bol kar batati hoon, ya "Call karein" dabayein to 5 minute baat kar lete hain.', en: 'Let me explain. Press "Listen" and I\'ll say it out loud, or press "Call" and we talk for 5 minutes.' },
 } satisfies Record<string, Text>;
