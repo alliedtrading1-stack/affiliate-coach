@@ -4,7 +4,7 @@
  * 2. Nothing goes out twice, and nothing goes out while the texts are not approved or Mirza has paused the agent.
  * 3. Whatever no approved text answers goes to Mirza, not to staff.
  */
-import { randomBytes } from 'node:crypto';
+import { randomBytes, createHash } from 'node:crypto';
 import { FACTS, bonusRunning, bonusSales, callName, numbers, pkDate, pkHour, rs, type Order } from './facts.ts';
 import { ADD, ANSWERS, ASK_LANG, BTN, FLOW, FORM_BUTTONS, FORM_EXAMPLES, formLang, GOOD, HER_NUMBERS, INVITE, JOIN_WORDS, NO_NAME, OWNER_FORM, SCORE, TASKS, TEMPLATES, UNKNOWN_SENDER, VERSION, WEEK, WEEK_VOICE, fill, fillNamed, oneLine, renderTemplate, type AnswerId, type Lang, type TemplateId, type Text } from './texts.ts';
 import { herLink, linkMessage, findProducts, shortName, type Product } from './products.ts';
@@ -687,9 +687,9 @@ const voiceWords = (n: number, lang: Lang) => WEEK_VOICE[n - 1][lang === 'en' ? 
 /** The sound of one task at WhatsApp: made once, used for everyone, made again before WhatsApp forgets it. */
 export async function taskVoice(d: Deps, n: number, lang: Lang): Promise<string | null> {
   if (!d.speak || !d.wa.upload) return null;
-  const k = `voice:${VERSION}:task${n}:${lang}`, [id, at] = String((await setting(d, k)) || '').split(' ');
+  const words = voiceWords(n, lang), k = `voice:${VERSION}:task${n}:${lang}:${createHash('sha256').update(words).digest('hex').slice(0, 8)}`, [id, at] = String((await setting(d, k)) || '').split(' '); // a changed sentence is recorded anew
   if (id && d.now().getTime() - Number(at) < VOICE_FRESH_MS) return id;
-  const fresh = await d.wa.upload(await d.speak(voiceWords(n, lang), lang), 'audio/mpeg');
+  const fresh = await d.wa.upload(await d.speak(words, lang), 'audio/mpeg');
   await setSetting(d, k, `${fresh} ${d.now().getTime()}`);
   return fresh;
 }

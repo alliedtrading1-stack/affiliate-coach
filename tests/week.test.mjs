@@ -100,8 +100,9 @@ test('Sun lein: the task in writing until Mirza has heard the seven voice notes;
   await w.write(w.phone(1), 'Sun lein', { button: 't:hear:1' }); await w.write(w.phone(1), 'Sun lein', { button: 't:hear:1' });
   const a = w.to(w.phone(1)).filter((s) => s.p.kind === 'audio'); assert.equal(a.length, 2); assert.equal(a[0].p.mediaId, heard[0].p.mediaId, 'the recording he heard'); assert.equal(w.spoken.length, 7, 'recorded once');
   await w.write(w.phone(3), 'Listen', { button: 't:hear:1' }); assert.equal(w.last(w.phone(3)).p.body, "Today's task: put your code in your Instagram bio. It takes two minutes."); assert.equal(w.spoken.at(-1).lang, 'en');
-  for (const t of T.WEEK_VOICE) { assert.ok(!/[A-Za-z0-9{}]/.test(t.ur), 'Urdu script only, no code, no number: ' + t.ur); assert.ok(!/\d|\{/.test(t.en)); }
-  assert.match(T.WEEK_VOICE[2].ur, /پَوشَری/, 'the brand as Mirza chose it by ear');
+  for (const t of T.WEEK_VOICE) { assert.ok(!/[A-Za-z0-9{}]/.test(t.ur.replaceAll(T.VOICE_NAME.ur, '')), 'Urdu script only but for the name, no code, no number: ' + t.ur); assert.ok(!/\d|\{/.test(t.en)); assert.ok(!/Posheri|پَوشَری/.test(t.ur + t.en), 'the name as Mirza chose it by ear'); }
+  assert.ok(T.WEEK_VOICE[2].ur.includes('میں نے ' + T.VOICE_NAME.ur + ' کا سوٹ')); assert.ok(T.WEEK_VOICE[2].en.includes('this ' + T.VOICE_NAME.en + ' suit'));
+  for (const f of A.formDefs()) assert.ok(!/Poch/i.test(f.body), 'the voice spelling never reaches a written message');
   w.move(21 * 86400_000); await w.write(w.phone(1), 'Sun lein', { button: 't:hear:1' }); assert.equal(w.spoken.length, 9, 'made again before WhatsApp forgets the file');
 });
 

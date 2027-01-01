@@ -515,10 +515,12 @@ export const FORM_EXAMPLES: Record<TemplateId, Ex[]> = {
 export const OWNER_FORM = 'Affiliate coach: {{1}}. Reply OK to see it.';
 
 /** The seven tasks as the voice says them on the button Sun lein: no number, and her code is not read out. */
+/** How the name is spelled for the voice that records the task notes, chosen by Mirza by ear on 2 Jan 2027: written "Posheri" or in Urdu letters she said it wrong. Only the voice reads this; no woman sees it. */
+export const VOICE_NAME = { ur: 'Pochéri', en: 'Pochéri' };
 export const WEEK_VOICE: Array<{ ur: string; en: string }> = [
   { ur: 'آج کا کام: اپنی انسٹاگرام بائیو میں اپنا کوڈ لکھیں۔ دو منٹ کا کام ہے۔', en: "Today's task: put your code in your Instagram bio. It takes two minutes." },
   { ur: 'آج کا کام: دس لوگوں کے نام لکھیں جو آپ کو جانتے ہیں: کزن، دوست، کلاس فیلو، امی کی سہیلی۔', en: "Today's task: write down ten people who know you: a cousin, a friend, a classmate, your mother's friend." },
-  { ur: 'آج کا کام: پہلے پانچ ناموں کو الگ الگ وائس نوٹ بھیجیں۔ کہیں: یہ دیکھو، میں نے پَوشَری کا سوٹ پہنا ہے۔ پسند ہے تو سائز بتاؤ، میں لنک بھیجتی ہوں۔', en: "Today's task: send the first five names a voice note each. Say: Look, I'm wearing this Posheri suit. If you like it, tell me your size and I'll send the link." },
+  { ur: 'آج کا کام: پہلے پانچ ناموں کو الگ الگ وائس نوٹ بھیجیں۔ کہیں: یہ دیکھو، میں نے ' + VOICE_NAME.ur + ' کا سوٹ پہنا ہے۔ پسند ہے تو سائز بتاؤ، میں لنک بھیجتی ہوں۔', en: "Today's task: send the first five names a voice note each. Say: Look, I'm wearing this " + VOICE_NAME.en + " suit. If you like it, tell me your size and I'll send the link." },
   { ur: 'آج کا کام: باقی پانچ کو وائس نوٹ بھیجیں، اور جس نے جواب دیا اسے اپنا لنک بھیجیں۔', en: "Today's task: send the other five their voice note, and send your link to everyone who replied." },
   { ur: 'آج کا کام: پیس پہن کر ویڈیو بنائیں۔ اپنا قد اور سائز بتائیں، پھر بیٹھیں، چلیں اور گھومیں۔', en: "Today's task: film yourself wearing the piece. Say your height and size, then sit, walk and turn." },
   { ur: 'آج کا کام: ویڈیو پوسٹ کریں۔ کیپشن کے آخر میں لکھیں: کمنٹ لنک۔ یہ بھی بتائیں کہ پیس گفٹ ہے اور آپ کو کمیشن ملتا ہے۔', en: "Today's task: post the video. End the caption with: Comment LINK. Say that the piece was a gift and that you earn commission." },
