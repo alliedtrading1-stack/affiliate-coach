@@ -516,7 +516,7 @@ export const OWNER_FORM = 'Affiliate coach: {{1}}. Reply OK to see it.';
 
 /** The seven tasks as the voice says them on the button Sun lein: no number, and her code is not read out. */
 /** How the name is spelled for the voice that records the task notes, chosen by Mirza by ear on 2 Jan 2027: written "Posheri" or in Urdu letters she said it wrong. Only the voice reads this; no woman sees it. */
-export const VOICE_NAME = { ur: 'Pochéri', en: 'Pochéri' };
+export const VOICE_NAME = { ur: 'Pochérie', en: 'Pochéri' };
 export const WEEK_VOICE: Array<{ ur: string; en: string }> = [
   { ur: 'آج کا کام: اپنی انسٹاگرام بائیو میں اپنا کوڈ لکھیں۔ دو منٹ کا کام ہے۔', en: "Today's task: put your code in your Instagram bio. It takes two minutes." },
   { ur: 'آج کا کام: دس لوگوں کے نام لکھیں جو آپ کو جانتے ہیں: کزن، دوست، کلاس فیلو، امی کی سہیلی۔', en: "Today's task: write down ten people who know you: a cousin, a friend, a classmate, your mother's friend." },

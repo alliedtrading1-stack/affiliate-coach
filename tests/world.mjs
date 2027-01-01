@@ -44,11 +44,11 @@ export async function world({ women = 3, approved = true, at = '2027-01-04T06:00
         if (w.waMode === 'timeout') return { ok: false, refused: false, error: 'TimeoutError' };
         return { ok: true, waId };
       }, async read() {}, async media(id) { if (id === 'gone') throw new Error('MEDIA_404'); return id; },
-      async upload(file) { w.uploads = (w.uploads || 0) + 1; return 'media.' + w.uploads; },
+      async upload(file) { w.uploads = (w.uploads || 0) + 1; w.uploaded = [...(w.uploaded || []), await file.text()]; return 'media.' + w.uploads; },
       forms: { async list() { return w.forms.map((f) => ({ name: f.name, status: f.status })); }, async submit(f) { if (w.formsRefuse?.test(f.name)) return { ok: false, error: '400: refused' }; w.forms.push({ name: f.name, status: 'PENDING', def: f }); return { ok: true }; } },
     },
     hear: async (audio) => w.heard[audio] ?? null,
-    speak: async (text, lang) => { w.spoken = [...(w.spoken || []), { text, lang }]; return new Blob([text]); },
+    speak: async (text, lang) => { w.spoken = [...(w.spoken || []), { text, lang }]; return new Blob([`take ${w.spoken.length}: ${text}`]); },
     voice: calls ? { link: (t) => 'https://coach.example/call/' + t, draw: false, listen: async (words, said, pieces) => { w.listened = { words, said, pieces }; if (w.listenFails) throw new Error('AI_529'); return cleanSense(w.senses[words] ?? { reply: 'none' }); } } : undefined,
     pick: async (text) => { if (w.pickFails) throw new Error('AI_529'); w.picked = text; return w.picks[text] ?? { ask: true }; },
     suggest: async () => w.suggestion, products: async () => PRODUCTS, now: () => w.clock, ownerPhone: OWNER, agentPhone: AGENT, approved,

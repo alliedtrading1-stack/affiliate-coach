@@ -364,7 +364,7 @@ async function answerQuestion(d: Deps, id: number, words: string, by: string): P
 
 /* ---------- Mirza writes ---------- */
 
-const HELP = 'Write:\nWAITING: what needs you\nSTATUS: today in numbers\nCALLS: this week\'s calls\nTASKS: each woman\'s first week\nFORMS: send the message forms to Meta, or see their status\nHEAR / HEAR EN: the seven tasks as voice notes; VOICE OK switches them on\nCHAT @name: her last messages\nNAME @name Sana ثنا: what I call her, written and spoken\nPAGE: a link to all chats and calls\nPAUSE / RESUME: stop or start everything I send and say to affiliates';
+const HELP = 'Write:\nWAITING: what needs you\nSTATUS: today in numbers\nCALLS: this week\'s calls\nTASKS: each woman\'s first week\nFORMS: send the message forms to Meta, or see their status\nHEAR / HEAR EN: the seven tasks as voice notes; REDO 3 or REDO 3 EN records one again; VOICE OK switches them on\nCHAT @name: her last messages\nNAME @name Sana ثنا: what I call her, written and spoken\nPAGE: a link to all chats and calls\nPAUSE / RESUME: stop or start everything I send and say to affiliates';
 
 async function fromOwner(d: Deps, row: any) {
   const say = (body: string, n = 'a', buttons?: Button[]) => toOwner(d, body.slice(0, buttons ? 1024 : 4000), { kind: 'to_mirza', dedupe: `own:${row.id}:${n}`, buttons });
@@ -407,6 +407,8 @@ async function fromOwner(d: Deps, row: any) {
   if (cmd === 'TASKS') { await say(await tasksText(d)); return; }
   if (cmd === 'FORMS') { await say(await formsText(d)); return; }
   if (cmd === 'HEAR' || cmd === 'HEAR EN') { await say(await hearTasks(d, cmd === 'HEAR' ? 'roman' : 'en', row.id)); return; }
+  const redo = text.trim().match(/^redo\s*([1-7])(\s*en)?[.!]?$/i);
+  if (redo) { await say(await redoTask(d, Number(redo[1]), redo[2] ? 'en' : 'roman', row.id)); return; }
   if (cmd === 'VOICE OK') { await setSetting(d, 'tasks_voice', 'yes'); await say('The button Sun lein now sends the voice notes you heard.'); return; }
   const named = text.match(/^name\s+@?([\w.]+)\s+([A-Za-z]{2,20})(?:\s+([\u0600-\u06FF ]{2,20}))?$/i);
   if (named) {
@@ -684,14 +686,31 @@ async function weekButton(d: Deps, m: Member, lang: Lang, row: any, key: (n: str
   return false;
 }
 const voiceWords = (n: number, lang: Lang) => WEEK_VOICE[n - 1][lang === 'en' ? 'en' : 'ur'];
-/** The sound of one task at WhatsApp: made once, used for everyone, made again before WhatsApp forgets it. */
-export async function taskVoice(d: Deps, n: number, lang: Lang): Promise<string | null> {
+/**
+ * The sound of one task at WhatsApp. It is recorded once and the recording itself is kept, because the voice never says a sentence
+ * the same way twice: what Mirza heard and approved is what every woman hears, also after WhatsApp has forgotten the file and it is
+ * handed over again. Only REDO, or a changed sentence, makes a new recording.
+ */
+export async function taskVoice(d: Deps, n: number, lang: Lang, redo = false): Promise<string | null> {
   if (!d.speak || !d.wa.upload) return null;
-  const words = voiceWords(n, lang), k = `voice:${VERSION}:task${n}:${lang}:${createHash('sha256').update(words).digest('hex').slice(0, 8)}`, [id, at] = String((await setting(d, k)) || '').split(' '); // a changed sentence is recorded anew
-  if (id && d.now().getTime() - Number(at) < VOICE_FRESH_MS) return id;
-  const fresh = await d.wa.upload(await d.speak(words, lang), 'audio/mpeg');
+  const words = voiceWords(n, lang), k = `voice:${VERSION}:task${n}:${lang}:${createHash('sha256').update(words).digest('hex').slice(0, 8)}`, [id, at] = String((await setting(d, k)) || '').split(' ');
+  if (!redo && id && d.now().getTime() - Number(at) < VOICE_FRESH_MS) return id;
+  const kept = redo ? null : await setting(d, 'file:' + k);
+  const file = kept ? new Blob([Buffer.from(kept, 'base64')], { type: 'audio/mpeg' }) : await d.speak(words, lang);
+  if (!kept) await setSetting(d, 'file:' + k, Buffer.from(await file.arrayBuffer()).toString('base64'));
+  const fresh = await d.wa.upload(file, 'audio/mpeg');
   await setSetting(d, k, `${fresh} ${d.now().getTime()}`);
   return fresh;
+}
+/** One task recorded again, when the voice got a word wrong: Mirza hears the new take at once. */
+async function redoTask(d: Deps, n: number, lang: Lang, rowId: number): Promise<string> {
+  if (!d.speak || !d.wa.upload) return 'Voice notes are not set up: the setting VOICE_NOTE_VOICE is missing.';
+  const name = `task ${n} in ${lang === 'en' ? 'English' : 'Urdu'}`, again = `REDO ${n}${lang === 'en' ? ' EN' : ''}`;
+  try {
+    const mediaId = await taskVoice(d, n, lang, true);
+    if (mediaId && (await deliver(d, await owner(d), { member: null, who: 'owner', kind: 'task_voice', body: voiceWords(n, lang), source: 'agent', dedupe: `redo:${rowId}` }, { kind: 'audio', mediaId, body: voiceWords(n, lang) })) === 'sent') return `That is a new recording of ${name}. It replaces the old one. Not right yet? Write ${again} for another.`;
+  } catch (e) { d.log?.('redo task', e); }
+  return `I could not record ${name} again. Tell Claude.`;
 }
 /** Mirza hears the seven voice notes before any woman does. */
 async function hearTasks(d: Deps, lang: Lang, rowId: number): Promise<string> {

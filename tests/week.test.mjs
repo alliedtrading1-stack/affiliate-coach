@@ -103,7 +103,19 @@ test('Sun lein: the task in writing until Mirza has heard the seven voice notes;
   for (const t of T.WEEK_VOICE) { assert.ok(!/[A-Za-z0-9{}]/.test(t.ur.replaceAll(T.VOICE_NAME.ur, '')), 'Urdu script only but for the name, no code, no number: ' + t.ur); assert.ok(!/\d|\{/.test(t.en)); assert.ok(!/Posheri|پَوشَری/.test(t.ur + t.en), 'the name as Mirza chose it by ear'); }
   assert.ok(T.WEEK_VOICE[2].ur.includes('میں نے ' + T.VOICE_NAME.ur + ' کا سوٹ')); assert.ok(T.WEEK_VOICE[2].en.includes('this ' + T.VOICE_NAME.en + ' suit'));
   for (const f of A.formDefs()) assert.ok(!/Poch/i.test(f.body), 'the voice spelling never reaches a written message');
-  w.move(21 * 86400_000); await w.write(w.phone(1), 'Sun lein', { button: 't:hear:1' }); assert.equal(w.spoken.length, 9, 'made again before WhatsApp forgets the file');
+  const before = w.uploads; w.move(21 * 86400_000); await w.write(w.phone(1), 'Sun lein', { button: 't:hear:1' });
+  assert.equal(w.spoken.length, 8, 'not recorded again: the voice would say it differently'); assert.equal(w.uploads, before + 1, 'handed to WhatsApp again before it forgets the file'); assert.equal(w.uploaded.at(-1), w.uploaded[0], 'the very recording Mirza heard');
+});
+
+test('REDO: one task recorded again for Mirza, and that take is what the women get from then on', async () => {
+  const w = await start(); await w.join(1); await w.write(OWNER, 'HEAR'); await w.write(OWNER, 'VOICE OK'); assert.equal(w.spoken.length, 7);
+  await w.write(OWNER, 'REDO 3'); assert.equal(w.spoken.length, 8); assert.equal(w.spoken.at(-1).text, T.WEEK_VOICE[2].ur);
+  const sent = w.to(OWNER).filter((s) => s.p.kind === 'audio'); assert.equal(sent.length, 8); assert.match(w.last(OWNER).p.body, /new recording of task 3 in Urdu\. It replaces the old one\. Not right yet\? Write REDO 3 for another\./);
+  await w.d.q(`update affiliate_coach.members set week_day = 3`); await w.write(w.phone(1), 'Sun lein', { button: 't:hear:3' });
+  assert.equal(w.to(w.phone(1)).filter((s) => s.p.kind === 'audio').at(-1).p.mediaId, sent.at(-1).p.mediaId, 'the new take, not the old one'); assert.equal(w.spoken.length, 8);
+  w.move(21 * 86400_000); await w.write(w.phone(1), 'Sun lein', { button: 't:hear:3' }); assert.equal(w.spoken.length, 8); assert.match(w.uploaded.at(-1), /^take 8: /, 'the new take is the one kept');
+  await w.write(OWNER, 'REDO 3 EN'); assert.equal(w.spoken.at(-1).lang, 'en'); assert.match(w.last(OWNER).p.body, /task 3 in English.*REDO 3 EN/);
+  await w.write(w.phone(1), 'REDO 3'); assert.equal(w.spoken.length, 9, 'an affiliate cannot');
 });
 
 test('Call karein: her call link when the calls are on, a question for Mirza when they are not', async () => {
